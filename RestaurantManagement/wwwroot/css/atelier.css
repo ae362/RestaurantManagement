@@ -1,0 +1,420 @@
+:root {
+    --bg-canvas: #F4EFE6;
+    --bg-floor: #EAE3D5;
+    --bg-surface: #FFFDF9;
+    --bg-elevated: #F9F6F0;
+    --ink-primary: #1C1917;
+    --ink-secondary: #57534E;
+    --ink-muted: #8C857B;
+    --border-subtle: #DDD5C7;
+    --border-strong: #B8AE9C;
+    --brand-terracotta: #C2410C;
+    --brand-amber: #B45309;
+    --brand-olive: #2D5A3C;
+    --brand-crimson: #991B1B;
+}
+
+body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.font-display {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.font-mono {
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.floor-grid {
+    background-color: var(--bg-floor);
+    background-image: radial-gradient(#C8BFA8 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+
+.stone-paved-grid {
+    background-color: #E6DFD0;
+    background-image:
+        linear-gradient(to right, rgba(184, 174, 156, 0.28) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(184, 174, 156, 0.28) 1px, transparent 1px);
+    background-size: 28px 28px;
+}
+
+.zellige-divider {
+    height: 6px;
+    width: 100%;
+    opacity: 0.28;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='6' viewBox='0 0 24 6'%3E%3Cpath d='M0 3 L6 0 L12 3 L6 6 Z M12 3 L18 0 L24 3 L18 6 Z' fill='none' stroke='%23C2410C' stroke-width='1'/%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+}
+
+.zellige-frieze {
+    height: 14px;
+    width: 100%;
+    opacity: 0.24;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M14 1 L17 5 L22 7 L17 9 L14 13 L11 9 L6 7 L11 5 Z M0 7 L4 3 L4 11 Z M28 7 L24 3 L24 11 Z' fill='none' stroke='%23C2410C' stroke-width='1'/%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+}
+
+.serrated-top {
+    position: relative;
+}
+.serrated-top::before {
+    content: "";
+    display: block;
+    height: 10px;
+    width: 100%;
+    background:
+        linear-gradient(-45deg, #FFFDF9 5px, transparent 0),
+        linear-gradient(45deg, #FFFDF9 5px, transparent 0);
+    background-size: 10px 10px;
+    background-repeat: repeat-x;
+}
+
+.serrated-bottom {
+    position: relative;
+}
+.serrated-bottom::after {
+    content: "";
+    display: block;
+    height: 10px;
+    width: 100%;
+    background:
+        linear-gradient(135deg, #FFFDF9 5px, transparent 0),
+        linear-gradient(-135deg, #FFFDF9 5px, transparent 0);
+    background-size: 10px 10px;
+    background-repeat: repeat-x;
+}
+
+.atelier-input {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    color: var(--ink-primary);
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.atelier-input:focus {
+    outline: none;
+    border-color: var(--brand-terracotta);
+    box-shadow: 0 0 0 2px rgba(194, 65, 12, 0.14);
+}
+
+.atelier-btn-primary {
+    background-color: var(--ink-primary);
+    color: #FFFDF9;
+    border-radius: 6px;
+    font-weight: 600;
+    height: 36px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background-color 140ms ease;
+}
+
+.atelier-btn-primary:hover:not(:disabled) {
+    background-color: #292524;
+}
+
+.atelier-btn-terracotta {
+    background-color: var(--brand-terracotta);
+    color: #FFFDF9;
+    border-radius: 6px;
+    font-weight: 600;
+    height: 36px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background-color 140ms ease;
+}
+
+.atelier-btn-terracotta:hover:not(:disabled) {
+    background-color: #9A3412;
+}
+
+.atelier-btn-secondary {
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    font-weight: 600;
+    height: 36px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.atelier-btn-secondary:hover:not(:disabled) {
+    background-color: var(--bg-elevated);
+    border-color: var(--ink-primary);
+}
+
+/* Crisp status tags with dot indicator */
+.status-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+}
+
+.status-olive {
+    background-color: #EEF5F0;
+    color: #1F422B;
+    border: 1px solid #BCD4C4;
+}
+.status-olive .status-dot { background-color: #2D5A3C; }
+
+.status-amber {
+    background-color: #FEF7EC;
+    color: #78350F;
+    border: 1px solid #F3D49C;
+}
+.status-amber .status-dot { background-color: #B45309; }
+
+.status-crimson {
+    background-color: #FDF2F2;
+    color: #7F1D1D;
+    border: 1px solid #F2B8B5;
+}
+.status-crimson .status-dot { background-color: #991B1B; }
+
+.status-stone {
+    background-color: var(--bg-elevated);
+    color: var(--ink-secondary);
+    border: 1px solid var(--border-subtle);
+}
+.status-stone .status-dot { background-color: var(--ink-muted); }
+
+/* Thick architectural masonry walls */
+.arch-building {
+    border: 6px solid #7D7468;
+    outline: 1.5px solid #4A433B;
+    background: #F4EFE4;
+    box-shadow: 0 10px 28px rgba(28, 25, 23, 0.12), inset 0 0 28px rgba(125, 116, 104, 0.14);
+}
+.arch-interior-floor {
+    background-color: #F4EFE4;
+    background-image: radial-gradient(rgba(140, 130, 117, 0.22) 1px, transparent 1px);
+    background-size: 16px 16px;
+}
+/* Alternating limestone flagstone paving for Terrasse Jardin */
+.arch-terrace-floor {
+    background-color: #E7DEC9;
+    background-image:
+        linear-gradient(90deg, rgba(145, 134, 118, 0.26) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(145, 134, 118, 0.26) 1px, transparent 1px),
+        linear-gradient(135deg, rgba(255, 253, 249, 0.28) 25%, transparent 25%),
+        linear-gradient(315deg, rgba(196, 183, 162, 0.22) 25%, transparent 25%);
+    background-size: 56px 38px, 56px 38px, 112px 76px, 112px 76px;
+}
+
+/* Architectural tabletop sits ABOVE tucked chairs (z-index: 2) */
+.table-surface {
+    position: relative;
+    z-index: 2;
+    background:
+        radial-gradient(circle at 30% 25%, rgba(255, 253, 249, 0.96) 0%, rgba(246, 239, 226, 0.96) 55%, rgba(235, 224, 204, 0.98) 100%);
+    box-shadow:
+        0 10px 22px rgba(28, 25, 23, 0.18),
+        0 3px 6px rgba(28, 25, 23, 0.12),
+        inset 0 0 0 4px #D8B994,
+        inset 0 0 0 5.5px rgba(92, 61, 36, 0.35),
+        inset 0 2px 4px rgba(255, 255, 255, 0.85);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease;
+}
+.table-group:hover .table-surface {
+    transform: translateY(-2px);
+    box-shadow:
+        0 14px 26px rgba(28, 25, 23, 0.22),
+        0 4px 8px rgba(28, 25, 23, 0.14),
+        inset 0 0 0 4px #CFA97E,
+        inset 0 0 0 5.5px rgba(92, 61, 36, 0.45),
+        inset 0 2px 4px rgba(255, 255, 255, 0.9);
+}
+
+/* Static Architectural Blueprint Stage + 60-FPS GPU Overlays */
+.blueprint-stage {
+    position: relative;
+    width: 100%;
+    min-width: 1360px;
+    aspect-ratio: 1600 / 950;
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: #F4EFE6;
+    box-shadow: 0 12px 30px rgba(28, 25, 23, 0.14), 0 0 0 1px rgba(74, 67, 59, 0.18);
+}
+
+.blueprint-zone-mask {
+    position: absolute;
+    left: 0;
+    right: 0;
+    background: rgba(244, 239, 230, 0.72);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 5;
+    will-change: opacity;
+}
+
+.blueprint-zone-mask.is-dimmed {
+    opacity: 1;
+}
+
+.table-overlay {
+    position: absolute;
+    z-index: 10;
+    transform: translate(-50%, -50%);
+    transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity;
+}
+
+.table-overlay.zone-hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0.92);
+}
+
+/* Rich top-down curved wooden armchairs (64x38), clearly visible at rest & pulled out when occupied */
+.chestnut-chair {
+    position: absolute;
+    z-index: 1;
+    width: 64px;
+    height: 38px;
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+    filter: drop-shadow(0 4px 5px rgba(28, 25, 23, 0.26));
+    pointer-events: none;
+}
+
+/* Snug rest positions: 10px tucked under edge, 28px of backrest + armrests + cushion clearly visible */
+.chair-n { top: -28px; left: 50%; transform: translateX(-50%); }
+.chair-s { bottom: -28px; left: 50%; transform: translateX(-50%) rotate(180deg); }
+.chair-w { left: -41px; top: 50%; transform: translateY(-50%) rotate(-90deg); }
+.chair-e { right: -41px; top: 50%; transform: translateY(-50%) rotate(90deg); }
+
+/* OCCUPEE: chairs clearly pulled outward (12px) & angled (±15deg) */
+.table-occupied .chair-n { transform: translate(-50%, -12px) rotate(-15deg); }
+.table-occupied .chair-s { transform: translate(-50%, 12px) rotate(165deg); }
+.table-occupied .chair-w { transform: translate(-12px, -50%) rotate(-105deg); }
+.table-occupied .chair-e { transform: translate(12px, -50%) rotate(75deg); }
+
+/* Strong concentric terracotta radar beacon on SERVIE tables (T-02) */
+@keyframes checkoutBeacon {
+    0%   { transform: scale(0.95); opacity: 0.85; }
+    75%  { transform: scale(1.32); opacity: 0; }
+    100% { transform: scale(1.32); opacity: 0; }
+}
+.table-checkout-pulse {
+    position: relative;
+}
+.table-checkout-pulse::before,
+.table-checkout-pulse::after {
+    content: "";
+    position: absolute;
+    inset: -18px;
+    border-radius: 9999px;
+    border: 2.5px solid #C2410C;
+    background: radial-gradient(circle, rgba(194, 65, 12, 0.26) 0%, rgba(194, 65, 12, 0.08) 65%, transparent 100%);
+    animation: checkoutBeacon 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    pointer-events: none;
+    z-index: 0;
+}
+.table-checkout-pulse::after {
+    animation-delay: 1.2s;
+}
+
+/* Banquet / patio table chair rows (64x38) clearly visible along long edges */
+.banquet-chair {
+    position: relative;
+    z-index: 1;
+    width: 64px;
+    height: 38px;
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+    filter: drop-shadow(0 4px 5px rgba(28, 25, 23, 0.26));
+    pointer-events: none;
+}
+.banquet-chair-top    { margin-bottom: -10px; }
+.banquet-chair-bottom { margin-top: -10px; transform: rotate(180deg); }
+.table-occupied .banquet-chair-top    { transform: translateY(-12px) rotate(-14deg); }
+.table-occupied .banquet-chair-bottom { transform: translateY(12px) rotate(166deg); }
+
+/* Diagonal glossy cleaning sweep for A_NETTOYER */
+@keyframes cleanSheen {
+    0%   { transform: translateX(-140%) skewX(-22deg); }
+    55%  { transform: translateX(220%) skewX(-22deg); }
+    100% { transform: translateX(220%) skewX(-22deg); }
+}
+.table-cleaning-sheen {
+    position: relative;
+    overflow: hidden;
+}
+.table-cleaning-sheen::after {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; width: 45%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+    animation: cleanSheen 3.4s ease-in-out infinite;
+    pointer-events: none;
+}
+
+/* Reserved table animated dashed border + tooltip */
+.table-reserved-outline {
+    border: 2.5px dashed #D97706 !important;
+    background: radial-gradient(circle at 30% 25%, #FFFDF9 0%, #FDF4E3 65%, #F8E8CC 100%) !important;
+    box-shadow:
+        0 10px 22px rgba(28, 25, 23, 0.16),
+        inset 0 0 0 4px #E7C99E,
+        inset 0 0 0 5.5px rgba(180, 83, 9, 0.28) !important;
+}
+.table-group:hover .res-tooltip,
+.table-group:focus-within .res-tooltip {
+    opacity: 1;
+    transform: translate(-50%, -6px);
+    pointer-events: auto;
+}
+
+.table-surface-selected {
+    box-shadow:
+        0 0 0 3.5px rgba(194, 65, 12, 0.45),
+        0 12px 26px rgba(28, 25, 23, 0.20),
+        inset 0 0 0 4px #D8B994,
+        inset 0 0 0 5.5px rgba(92, 61, 36, 0.40) !important;
+}
+
+@keyframes staggerFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.stagger-item {
+    opacity: 0;
+    animation: staggerFadeIn 220ms ease forwards;
+}
