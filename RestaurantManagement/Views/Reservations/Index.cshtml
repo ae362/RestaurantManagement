@@ -1,0 +1,271 @@
+@model List<Reservation>
+@{
+    ViewData["Title"] = "Réservations";
+    var tables = ViewBag.Tables as List<TableRestaurant> ?? new List<TableRestaurant>();
+    var nbActives = Model.Count(r => r.Statut != "ANNULEE");
+    var nbConfirmees = Model.Count(r => r.Statut == "CONFIRMEE");
+    var nbEnAttente = Model.Count(r => r.Statut == "EN_ATTENTE");
+    var couvertsJour = Model.Where(r => r.Statut != "ANNULEE" && r.DateHeure.Date == DateTime.Today).Sum(r => r.NbPersonnes);
+}
+
+<div class="min-h-[calc(100vh-90px)] flex flex-col bg-[#F4EFE6] p-4 lg:p-5 space-y-4">
+    <!-- Top Concierge Summary Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-3.5 flex items-center justify-between shadow-2xs">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E]">DOSSIERS ACTIFS</p>
+                <p class="mt-1 text-2xl font-bold font-mono tabular-nums text-[#1C1917]">@nbActives</p>
+            </div>
+            <span class="w-9 h-9 rounded-lg bg-[#F9F6F0] border border-[#DDD5C7] text-[#1C1917] flex items-center justify-center">
+                <i data-lucide="book-marked" class="w-4 h-4"></i>
+            </span>
+        </div>
+
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-3.5 flex items-center justify-between shadow-2xs">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E]">CONFIRMÉES</p>
+                <p class="mt-1 text-2xl font-bold font-mono tabular-nums text-[#2D5A3C]">@nbConfirmees</p>
+            </div>
+            <span class="w-9 h-9 rounded-lg bg-[#EEF5F0] border border-[#BCD4C4] text-[#2D5A3C] flex items-center justify-center">
+                <i data-lucide="calendar-check" class="w-4 h-4"></i>
+            </span>
+        </div>
+
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-3.5 flex items-center justify-between shadow-2xs">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E]">EN ATTENTE</p>
+                <p class="mt-1 text-2xl font-bold font-mono tabular-nums text-[#B45309]">@nbEnAttente</p>
+            </div>
+            <span class="w-9 h-9 rounded-lg bg-[#FEF7EC] border border-[#F3D49C] text-[#B45309] flex items-center justify-center">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+            </span>
+        </div>
+
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-3.5 flex items-center justify-between shadow-2xs">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E]">COUVERTS AUJOURD'HUI</p>
+                <p class="mt-1 text-2xl font-bold font-mono tabular-nums text-[#C2410C]">@couvertsJour</p>
+            </div>
+            <span class="w-9 h-9 rounded-lg bg-[#FEF7EC] border border-[#F3D49C] text-[#C2410C] flex items-center justify-center">
+                <i data-lucide="users" class="w-4 h-4"></i>
+            </span>
+        </div>
+    </div>
+
+    <!-- Main 2-Column Concierge Workspace -->
+    <div class="flex-1 flex flex-col lg:flex-row gap-4 items-start">
+        <!-- Left (370px): Concierge Booking Card with Riad Courtyard Banner -->
+        <section class="w-full lg:w-[370px] shrink-0 bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl shadow-xs overflow-hidden">
+            <div class="relative h-[112px] bg-[#1C1917] overflow-hidden flex items-end p-4">
+                <img src="~/images/riad-courtyard.jpg"
+                     asp-append-version="true"
+                     alt="Cour du Riad"
+                     class="absolute inset-0 w-full h-full object-cover opacity-45 pointer-events-none" />
+                <div class="absolute inset-0 bg-gradient-to-t from-[#1C1917] via-[#1C1917]/55 to-transparent pointer-events-none"></div>
+                <div class="relative z-10 text-[#FFFDF9]">
+                    <p class="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#FDBA74]">CONCIERGERIE · GARDE-FOU ±2H</p>
+                    <h2 class="font-display text-2xl font-bold leading-tight">Nouvelle Réservation</h2>
+                </div>
+            </div>
+
+            <form asp-controller="Reservations" asp-action="Creer" method="post" class="p-5 space-y-3.5">
+                @Html.AntiForgeryToken()
+
+                <div>
+                    <label for="nomClient" class="block text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-1">Nom de l'invité</label>
+                    <div class="relative">
+                        <i data-lucide="user" class="w-3.5 h-3.5 text-[#8C857B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input type="text" id="nomClient" name="nomClient" required placeholder="Ex: John Doe"
+                               class="w-full pl-8 pr-3 py-2 text-xs atelier-input" />
+                    </div>
+                </div>
+
+                <div>
+                    <label for="telephoneClient" class="block text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-1">Téléphone</label>
+                    <div class="relative">
+                        <i data-lucide="phone" class="w-3.5 h-3.5 text-[#8C857B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input type="text" id="telephoneClient" name="telephoneClient" required placeholder="0661-000000"
+                               class="w-full pl-8 pr-3 py-2 text-xs font-mono atelier-input" />
+                    </div>
+                </div>
+
+                <div>
+                    <label for="tableRestaurantId" class="block text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-1">Table attribuée</label>
+                    <select id="tableRestaurantId" name="tableRestaurantId" required class="w-full px-3 py-2 text-xs font-medium atelier-input">
+                        @foreach (var t in tables)
+                        {
+                            <option value="@t.IdTable">Table @t.Numero.ToString("D2") — @t.Zone (@t.Capacite couverts)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="dateHeure" class="block text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-1">Date &amp; Heure</label>
+                        <input type="datetime-local" id="dateHeure" name="dateHeure" required
+                               value="@DateTime.Today.AddHours(20).ToString("yyyy-MM-ddTHH:mm")"
+                               class="w-full px-2.5 py-2 text-xs font-mono atelier-input" />
+                    </div>
+                    <div>
+                        <label for="nbPersonnes" class="block text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-1">Couverts</label>
+                        <input type="number" id="nbPersonnes" name="nbPersonnes" min="1" max="12" value="2" required
+                               class="w-full px-2.5 py-2 text-xs font-mono atelier-input" />
+                    </div>
+                </div>
+
+                <!-- Quick Party Size Presets -->
+                <div class="flex items-center justify-between pt-0.5">
+                    <span class="text-[10px] font-semibold text-[#8C857B]">Sélection rapide :</span>
+                    <div class="flex items-center gap-1">
+                        @foreach (var preset in new[] { 2, 4, 6, 8 })
+                        {
+                            <button type="button" onclick="document.getElementById('nbPersonnes').value = @preset"
+                                    class="px-2 py-0.5 rounded border border-[#DDD5C7] bg-[#F9F6F0] hover:border-[#C2410C] font-mono text-[10px] font-bold text-[#1C1917]">
+                                @(preset)p
+                            </button>
+                        }
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full h-[40px] atelier-btn-terracotta text-xs shadow-xs">
+                    <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
+                    <span>Enregistrer la Réservation</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- Right: Registre des Réservations -->
+        <section class="flex-1 w-full bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl shadow-xs overflow-hidden flex flex-col">
+            <div class="px-5 py-3.5 bg-[#F9F6F0] border-b border-[#DDD5C7] flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-display text-xl font-bold text-[#1C1917]">Registre des Réservations</h2>
+                    <p class="text-[11px] text-[#57534E]">Vérification anti-chevauchement automatique sur une fenêtre de 2 heures.</p>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="filterRes('ALL', this)" class="res-filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-[#1C1917] text-[#FFFDF9]">Toutes (@Model.Count)</button>
+                    <button type="button" onclick="filterRes('CONFIRMEE', this)" class="res-filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-[#FFFDF9] border border-[#DDD5C7] text-[#57534E] hover:text-[#1C1917]">Confirmées</button>
+                    <button type="button" onclick="filterRes('EN_ATTENTE', this)" class="res-filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-[#FFFDF9] border border-[#DDD5C7] text-[#57534E] hover:text-[#1C1917]">En attente</button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto flex-1">
+                <table class="w-full border-collapse">
+                    <thead>
+                        <tr class="bg-[#EAE3D5]/75 border-b border-[#DDD5C7] text-[10px] font-bold uppercase tracking-[0.08em] text-[#57534E]">
+                            <th class="px-4 py-2.5 text-left">CRÉNEAU</th>
+                            <th class="px-4 py-2.5 text-left">INVITÉ</th>
+                            <th class="px-4 py-2.5 text-left">TABLE &amp; ZONE</th>
+                            <th class="px-4 py-2.5 text-right">CAPACITÉ</th>
+                            <th class="px-4 py-2.5 text-left">STATUT</th>
+                            <th class="px-4 py-2.5 text-right">ACTIONS</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#EAE3D5] text-xs">
+                        @foreach (var res in Model)
+                        {
+                            var (tagClass, label) = res.Statut switch
+                            {
+                                "CONFIRMEE" => ("status-olive", "Confirmée"),
+                                "EN_ATTENTE" => ("status-amber", "En attente"),
+                                "ANNULEE" => ("status-crimson", "Annulée"),
+                                _ => ("status-stone", res.Statut)
+                            };
+
+                            var isToday = res.DateHeure.Date == DateTime.Today;
+                            var isUpcoming = res.DateHeure.Date > DateTime.Today;
+                            var cap = res.TableRestaurant?.Capacite ?? 0;
+                            var capFits = cap == 0 || res.NbPersonnes <= cap;
+                            var clientInit = !string.IsNullOrWhiteSpace(res.NomClient) ? res.NomClient.Trim()[0].ToString().ToUpperInvariant() : "C";
+
+                            <tr class="res-row hover:bg-[#F9F6F0] transition-colors" data-statut="@res.Statut">
+                                <td class="px-4 py-3 text-left whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <span class="px-2.5 py-1 rounded-md bg-[#EAE3D5] font-mono tabular-nums font-bold text-[#1C1917]">
+                                            @res.DateHeure.ToString("dd/MM · HH:mm")
+                                        </span>
+                                        @if (isToday)
+                                        {
+                                            <span class="px-2 py-0.5 rounded-full bg-[#FEF7EC] border border-[#F3D49C] text-[10px] font-bold text-[#C2410C]">Aujourd'hui</span>
+                                        }
+                                        else if (isUpcoming)
+                                        {
+                                            <span class="px-2 py-0.5 rounded-full bg-[#F9F6F0] border border-[#DDD5C7] text-[10px] font-semibold text-[#57534E]">À venir</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3 text-left">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="w-8 h-8 rounded-full bg-[#1C1917] text-[#FFFDF9] font-mono text-xs font-bold flex items-center justify-center shrink-0">@clientInit</span>
+                                        <div>
+                                            <p class="font-bold text-[#1C1917]">@res.NomClient</p>
+                                            <p class="font-mono text-[11px] text-[#57534E]">@res.TelephoneClient</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3 text-left whitespace-nowrap">
+                                    <span class="inline-block px-2 py-0.5 rounded bg-[#F9F6F0] border border-[#DDD5C7] font-mono font-bold text-[#1C1917]">
+                                        T-@(res.TableRestaurant?.Numero.ToString("D2"))
+                                    </span>
+                                    <span class="text-[#57534E] ml-1">@res.TableRestaurant?.Zone</span>
+                                </td>
+                                <td class="px-4 py-3 text-right whitespace-nowrap">
+                                    <span class="font-mono tabular-nums font-bold text-[#1C1917]">@res.NbPersonnes pers.</span>
+                                    @if (cap > 0)
+                                    {
+                                        <span class="ml-1 px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold @(capFits ? "bg-[#EEF5F0] text-[#1F422B] border border-[#BCD4C4]" : "bg-[#FDF2F2] text-[#7F1D1D] border border-[#F2B8B5]")">
+                                            @res.NbPersonnes/@cap pl.
+                                        </span>
+                                    }
+                                </td>
+                                <td class="px-4 py-3 text-left whitespace-nowrap">
+                                    <span class="status-tag @tagClass"><span class="status-dot"></span><span>@label</span></span>
+                                </td>
+                                <td class="px-4 py-3 text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center justify-end gap-1.5">
+                                        @if (res.Statut == "EN_ATTENTE")
+                                        {
+                                            <form asp-controller="Reservations" asp-action="Confirmer" method="post" class="inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@res.IdReservation" />
+                                                <button type="submit" class="px-2.5 py-1 rounded-md bg-[#2D5A3C] hover:bg-[#1F422B] text-white text-[11px] font-semibold transition-colors">
+                                                    Confirmer
+                                                </button>
+                                            </form>
+                                        }
+                                        @if (res.Statut != "ANNULEE")
+                                        {
+                                            <form asp-controller="Reservations" asp-action="Annuler" method="post" class="inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@res.IdReservation" />
+                                                <button type="submit" class="px-2.5 py-1 rounded-md border border-[#F2B8B5] bg-[#FDF2F2] hover:bg-red-100 text-[#7F1D1D] text-[11px] font-semibold transition-colors">
+                                                    Annuler
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function filterRes(statut, btn) {
+            document.querySelectorAll('.res-filter-btn').forEach(b => {
+                b.className = 'res-filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-[#FFFDF9] border border-[#DDD5C7] text-[#57534E] hover:text-[#1C1917]';
+            });
+            btn.className = 'res-filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-[#1C1917] text-[#FFFDF9]';
+
+            document.querySelectorAll('.res-row').forEach(row => {
+                const st = row.getAttribute('data-statut');
+                row.style.display = (statut === 'ALL' || st === statut) ? '' : 'none';
+            });
+        }
+    </script>
+}
