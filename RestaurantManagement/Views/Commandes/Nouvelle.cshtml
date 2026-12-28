@@ -1,0 +1,672 @@
+@model List<Plat>
+@{
+    ViewData["Title"] = "Nouvelle Commande";
+    var tables = ViewBag.Tables as List<TableRestaurant> ?? new List<TableRestaurant>();
+    int? selectedTableId = ViewBag.SelectedTableId as int?;
+    var categories = new[] { "Tous", "Entrées", "Plats", "Desserts", "Boissons" };
+
+    string GetPlatImage(Plat p)
+    {
+        var n = p.Nom.ToLowerInvariant();
+        if (n.Contains("thé") || n.Contains("menthe")) return "/images/plats/the-menthe.jpg";
+        if (n.Contains("tajine") && n.Contains("poulet")) return "/images/plats/tajine-poulet.jpg";
+        if (n.Contains("tajine")) return "/images/plats/tajine-boeuf.jpg";
+        if (n.Contains("couscous")) return "/images/plats/couscous-royal.jpg";
+        if (n.Contains("salade")) return "/images/plats/salade-marocaine.jpg";
+        if (n.Contains("pastilla")) return "/images/plats/pastilla-lait.jpg";
+        if (n.Contains("briouate")) return "/images/plats/briouates-poulet.jpg";
+        if (n.Contains("orange")) return "/images/plats/oranges-cannelle.jpg";
+        return p.Categorie switch
+        {
+            "Boissons" => "/images/plats/the-menthe.jpg",
+            "Desserts" => "/images/plats/pastilla-lait.jpg",
+            "Entrées" => "/images/plats/salade-marocaine.jpg",
+            _ => "/images/plats/tajine-poulet.jpg"
+        };
+    }
+}
+
+<div class="h-[calc(100vh-90px)] w-full flex flex-row overflow-hidden bg-[#F4EFE6]">
+    <!-- LEFT PANE: Editorial Moroccan Bistro Menu Catalog -->
+    <section class="flex-1 min-w-0 h-full flex flex-col overflow-hidden bg-[#F4EFE6]">
+        <!-- Pinned Category & Search Bar -->
+        <div class="shrink-0 px-5 pt-3.5 pb-3 bg-[#F4EFE6] border-b border-[#E2D9C8]">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    @foreach (var cat in categories)
+                    {
+                        var catCount = cat == "Tous" ? Model.Count : Model.Count(p => p.Categorie == cat);
+                        var isAll = cat == "Tous";
+                        <button type="button"
+                                data-category="@cat"
+                                onclick="filterCategory('@cat', this)"
+                                class="cat-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all @(isAll ? "bg-[#1C1917] text-[#FFFDF9] shadow-sm" : "bg-[#FFFDF9] border border-[#DDD5C7] text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917]")">
+                            <span>@cat</span>
+                            <span class="cat-count px-1.5 py-0.2 rounded-full font-mono text-[10px] @(isAll ? "bg-[#C2410C] text-[#FFFDF9]" : "bg-[#EAE3D5] text-[#57534E]")">@catCount</span>
+                        </button>
+                    }
+                </div>
+
+                <div class="relative w-full sm:w-64">
+                    <i data-lucide="search" class="w-4 h-4 text-[#8C857B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input type="text" id="menu-search" oninput="filterSearch(this.value)"
+                           placeholder="Rechercher un plat, saveur..."
+                           class="w-full pl-9 pr-8 py-2 text-xs rounded-lg border border-[#D4C9B6] bg-[#FFFDF9] text-[#1C1917] placeholder-[#8C857B] focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-[#C2410C]/15 transition-all" />
+                    <button type="button" id="clear-search-btn" onclick="clearSearch()"
+                            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8C857B] hover:text-[#1C1917]">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scrollable Studio Photography Dish Grid -->
+        <div class="flex-1 min-h-0 overflow-y-auto px-5 pt-4 pb-8">
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4" id="menu-grid">
+                @foreach (var plat in Model)
+                {
+                    var maxPortions = plat.Compositions.Any()
+                        ? plat.Compositions.Min(c => c.Ingredient != null && c.QuantiteNecessaire > 0
+                            ? (int)Math.Floor(c.Ingredient.QuantiteStock / c.QuantiteNecessaire)
+                            : 0)
+                        : (plat.Disponible ? 99 : 0);
+
+                    var isOut = !plat.Disponible || maxPortions <= 0;
+                    var hasNuts = plat.Compositions.Any(c => c.Ingredient != null && c.Ingredient.Nom.Contains("Amande", StringComparison.OrdinalIgnoreCase));
+                    var isSignature = plat.Nom.Contains("Tajine Poulet", StringComparison.OrdinalIgnoreCase) || plat.Nom.Contains("Couscous Royal", StringComparison.OrdinalIgnoreCase);
+
+                    var portionBadgeCls = maxPortions <= 0
+                        ? "bg-[#991B1B] text-[#FFFDF9]"
+                        : maxPortions <= 4
+                            ? "bg-[#B45309] text-[#FFFDF9]"
+                            : "bg-[#FFFDF9]/95 text-[#1C1917] border border-[#DDD5C7]/80";
+
+                    var portionLabel = maxPortions <= 0
+                        ? "0 portion · Rupture"
+                        : maxPortions == 1
+                            ? "1 portion"
+                            : $"{maxPortions} portions";
+
+                    var imgUrl = GetPlatImage(plat);
+                    var escapedNom = Html.Raw(plat.Nom.Replace("\\", "\\\\").Replace("'", "\\'"));
+                    var invPrix = plat.PrixVente.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+                    <article id="dish-card-@plat.IdPlat"
+                             class="menu-card group relative bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl overflow-hidden flex flex-col justify-between shadow-sm @(isOut ? "opacity-60 grayscale-[35%]" : "hover:shadow-lg hover:border-[#C2410C]/70 hover:-translate-y-0.5 transition-all duration-200")"
+                             data-cat="@plat.Categorie"
+                             data-name="@($"{plat.Nom} {plat.Description}".ToLowerInvariant())">
+
+                        <!-- Studio Food Photography Header -->
+                        <div class="relative h-[144px] w-full overflow-hidden bg-[#292524] shrink-0">
+                            <img src="@imgUrl"
+                                 alt="@plat.Nom"
+                                 loading="lazy"
+                                 class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+
+                            <!-- Subtle Warm Editorial Vignette Scrim -->
+                            <div class="absolute inset-0 bg-gradient-to-t from-[#1C1917]/75 via-[#1C1917]/15 to-transparent pointer-events-none"></div>
+
+                            <!-- Floating Category Pill (Top-Left) -->
+                            <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-[#1C1917]/85 backdrop-blur-xs text-[#FFFDF9] text-[10px] font-bold uppercase tracking-[0.08em] shadow-xs">
+                                @plat.Categorie
+                            </span>
+
+                            <!-- Floating Stock Availability Pill (Top-Right) -->
+                            <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md font-mono text-[10px] font-bold shadow-xs @portionBadgeCls">
+                                @portionLabel
+                            </span>
+
+                            <!-- Signature & Allergen Tags on Photo Bottom-Left -->
+                            <div class="absolute bottom-2.5 left-2.5 flex items-center gap-1.5">
+                                @if (isSignature)
+                                {
+                                    <span class="px-2 py-0.5 rounded-md bg-[#FEF7EC]/95 border border-[#F3D49C] text-[10px] font-bold text-[#9A3412] shadow-xs">
+                                        ★ Signature
+                                    </span>
+                                }
+                                @if (hasNuts)
+                                {
+                                    <span class="px-2 py-0.5 rounded-md bg-[#1C1917]/80 text-[#F4EFE6] text-[10px] font-medium backdrop-blur-xs">
+                                        Amandes
+                                    </span>
+                                }
+                            </div>
+
+                            <!-- Active Cart Quantity Pill (Bottom-Right of Photo) -->
+                            <span id="card-qty-@plat.IdPlat"
+                                  class="hidden absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-[#C2410C] text-[#FFFDF9] border-2 border-[#FFFDF9] font-mono text-xs font-bold shadow-md z-10">
+                                0×
+                            </span>
+                        </div>
+
+                        <!-- Card Content -->
+                        <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+                            <div>
+                                <h3 class="font-display text-[19px] font-bold text-[#1C1917] leading-snug">@plat.Nom</h3>
+                                @if (!string.IsNullOrWhiteSpace(plat.Description))
+                                {
+                                    <p class="mt-0.5 text-xs text-[#57534E] leading-relaxed line-clamp-2">@plat.Description</p>
+                                }
+                            </div>
+
+                            <!-- Price + Tactile Action / Inline Stepper -->
+                            <div class="pt-2.5 border-t border-[#EAE3D5] flex items-center justify-between gap-2">
+                                <div>
+                                    <span class="font-mono tabular-nums text-base font-bold text-[#1C1917]">@plat.PrixVente.ToString("F2")</span>
+                                    <span class="font-mono text-[10px] font-semibold text-[#8C857B] ml-0.5">DH</span>
+                                </div>
+
+                                @if (isOut)
+                                {
+                                    <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#EAE3D5] text-[#8C857B] text-xs font-semibold cursor-not-allowed">
+                                        <i data-lucide="ban" class="w-3.5 h-3.5"></i>
+                                        <span>Épuisé</span>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <div id="card-action-@plat.IdPlat" class="flex items-center">
+                                        <button type="button"
+                                                onclick="addToCart(@plat.IdPlat, '@escapedNom', @invPrix)"
+                                                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1C1917] hover:bg-[#C2410C] text-[#FFFDF9] text-xs font-semibold transition-colors shadow-xs">
+                                            <span>+ Ajouter</span>
+                                        </button>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+
+            <!-- Empty Search State -->
+            <div id="menu-empty-state" class="hidden py-14 text-center space-y-2">
+                <i data-lucide="search-x" class="w-8 h-8 text-[#B8AE9C] mx-auto"></i>
+                <p class="font-display text-lg font-bold text-[#1C1917]">Aucun plat trouvé</p>
+                <p class="text-xs text-[#57534E]">Essayez un autre mot-clé ou réinitialisez la catégorie.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- RIGHT PANE (410px Locked): Artisanal Bon de Commande (Never Clipped) -->
+    <aside class="w-[410px] shrink-0 h-full bg-[#FFFDF9] border-l border-[#DDD5C7] flex flex-col overflow-hidden shadow-lg z-10">
+        <div class="h-1 w-full bg-gradient-to-r from-[#C2410C] via-[#D97706] to-[#C2410C] shrink-0"></div>
+        <form asp-controller="Commandes" asp-action="Valider" method="post" id="order-form" class="flex flex-col flex-1 min-h-0">
+            @Html.AntiForgeryToken()
+
+            <div class="px-4 py-3 bg-[#1C1917] text-[#FFFDF9] flex items-center justify-between shrink-0">
+                <div>
+                    <p class="text-[9px] font-mono uppercase tracking-[0.14em] text-[#D6D0C4]">ATELIER · PRISE DE COMMANDE</p>
+                    <h2 class="font-display text-xl font-bold leading-tight mt-0.5">Bon de Commande</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="clear-cart-btn" onclick="clearCart()"
+                            class="hidden px-2 py-1 rounded text-[10px] font-semibold text-[#D6D0C4] hover:text-white hover:bg-[#292524] transition-colors">
+                        Vider
+                    </button>
+                    <span id="cart-count-badge" class="px-2.5 py-1 rounded-full bg-[#C2410C] font-mono text-[11px] font-bold text-[#FFFDF9]">0 article</span>
+                </div>
+            </div>
+
+            <!-- Service Mode & Table Selector -->
+            <div class="px-4 py-3 space-y-2.5 bg-[#F9F6F0] border-b border-[#DDD5C7] shrink-0">
+                <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#EAE3D5]">
+                    <label class="cursor-pointer">
+                        <input type="radio" id="mode-sur-place" name="Type" value="@TypeCommande.SUR_PLACE" class="peer hidden" checked onchange="toggleTableSelect(true)" />
+                        <span class="flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-semibold text-[#57534E] peer-checked:bg-[#1C1917] peer-checked:text-[#FFFDF9] peer-checked:shadow-xs transition-all">
+                            <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
+                            <span>Sur Place</span>
+                        </span>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" id="mode-a-emporter" name="Type" value="@TypeCommande.A_EMPORTER" class="peer hidden" onchange="toggleTableSelect(false)" />
+                        <span class="flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-semibold text-[#57534E] peer-checked:bg-[#1C1917] peer-checked:text-[#FFFDF9] peer-checked:shadow-xs transition-all">
+                            <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
+                            <span>À Emporter</span>
+                        </span>
+                    </label>
+                </div>
+
+                <div id="table-select-wrapper">
+                    <select id="TableRestaurantId" name="TableRestaurantId" class="w-full px-3 py-1.5 text-xs font-medium atelier-input">
+                        @foreach (var t in tables)
+                        {
+                            if (selectedTableId == t.IdTable)
+                            {
+                                <option value="@t.IdTable" selected>Table @t.Numero.ToString("D2") — @t.Zone (@t.Capacite couverts · @t.Statut)</option>
+                            }
+                            else
+                            {
+                                <option value="@t.IdTable">Table @t.Numero.ToString("D2") — @t.Zone (@t.Capacite couverts · @t.Statut)</option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <input type="text" id="NotesGenerales" name="NotesGenerales"
+                       placeholder="Notes cuisine générales (ex: service rapide, table VIP...)"
+                       class="w-full px-3 py-1.5 text-xs atelier-input" />
+            </div>
+
+            <!-- Scrollable Cart Lines -->
+            <div id="cart-items" class="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-2.5 bg-[#FFFDF9]">
+                <div class="h-full min-h-[160px] flex flex-col items-center justify-center text-center px-6 py-8 border border-dashed border-[#D4C9B6] rounded-xl bg-[#F9F6F0]/60">
+                    <div class="w-10 h-10 rounded-full bg-[#EAE3D5] text-[#8C857B] flex items-center justify-center mb-2.5">
+                        <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                    </div>
+                    <p class="text-xs font-bold text-[#1C1917]">Commande vide</p>
+                    <p class="text-[11px] text-[#57534E] mt-1">Cliquez sur un plat à gauche pour composer le ticket cuisine.</p>
+                </div>
+            </div>
+
+            <div id="hidden-lines-container"></div>
+
+            <!-- Pinned Footer Totals & CTA -->
+            <div class="p-4 bg-[#F9F6F0] border-t border-[#DDD5C7] space-y-3 shrink-0">
+                <div class="space-y-1 text-xs">
+                    <div class="flex justify-between text-[#57534E]">
+                        <span>Sous-total HT</span>
+                        <span id="total-ht" class="font-mono tabular-nums font-semibold text-[#1C1917]">0.00 DH</span>
+                    </div>
+                    <div class="flex justify-between text-[#57534E]">
+                        <span>TVA (10%)</span>
+                        <span id="total-tva" class="font-mono tabular-nums">0.00 DH</span>
+                    </div>
+                    <div class="flex items-baseline justify-between pt-2 border-t border-[#DDD5C7]">
+                        <span class="text-xs font-bold uppercase tracking-wider text-[#1C1917]">TOTAL TTC</span>
+                        <span id="total-ttc" class="text-xl font-bold font-mono tabular-nums text-[#1C1917]">0.00 DH</span>
+                    </div>
+                </div>
+
+                <button type="submit" id="submit-order-btn" disabled
+                        class="w-full h-[44px] atelier-btn-terracotta text-xs tracking-wide shadow-sm disabled:bg-[#B8AE9C] disabled:shadow-none disabled:cursor-not-allowed">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                    <span>Envoyer en Cuisine →</span>
+                </button>
+            </div>
+        </form>
+    </aside>
+</div>
+
+<!-- Personnaliser Modal -->
+<div id="pref-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 p-4">
+    <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl w-full max-w-md p-5 space-y-4 shadow-xl">
+        <div class="flex items-center justify-between pb-3 border-b border-[#DDD5C7]">
+            <h3 class="font-display text-lg font-bold text-[#1C1917]" id="modal-plat-title">Personnaliser le plat</h3>
+            <button type="button" onclick="closePrefModal()" class="text-[#8C857B] hover:text-[#1C1917]">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <div class="space-y-3">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-1.5">Cuisson</p>
+                <div class="flex flex-wrap gap-1.5">
+                    @foreach (var cuisson in new[] { "Saignant", "À point", "Bien cuit" })
+                    {
+                        <button type="button" onclick="appendPref('@cuisson')"
+                                class="px-2.5 py-1 rounded-md border border-[#DDD5C7] bg-[#F9F6F0] hover:border-[#1C1917] text-xs font-semibold text-[#1C1917]">
+                            @cuisson
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-1.5">Exclusions</p>
+                <div class="flex flex-wrap gap-1.5">
+                    @foreach (var excl in new[] { "Sans oignons", "Sans olives", "Sauce à part", "Peu épicé" })
+                    {
+                        <button type="button" onclick="appendPref('@excl')"
+                                class="px-2.5 py-1 rounded-md border border-[#DDD5C7] bg-[#F4EFE6] hover:border-[#1C1917] text-xs font-semibold text-[#1C1917]">
+                            @excl
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#991B1B] mb-1.5">Alerte Allergie (Cuisine)</p>
+                <div class="flex flex-wrap gap-1.5 mb-2">
+                    @foreach (var allergie in new[] { "ALLERGIE ARACHIDES", "ALLERGIE GLUTEN", "SANS LACTOSE" })
+                    {
+                        <button type="button" onclick="appendPref('@allergie')"
+                                class="px-2 py-1 rounded-md border border-[#F2B8B5] bg-[#FDF2F2] hover:bg-red-100 text-[11px] font-bold text-[#7F1D1D]">
+                            @allergie
+                        </button>
+                    }
+                </div>
+                <textarea id="modal-pref-input" rows="2"
+                          placeholder="Précisez les préférences ou allergies..."
+                          class="w-full px-3 py-2 text-xs rounded-md border border-[#991B1B]/50 bg-white focus:outline-none focus:border-[#991B1B]"></textarea>
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-[#DDD5C7]">
+            <button type="button" onclick="closePrefModal()" class="atelier-btn-secondary text-xs">Annuler</button>
+            <button type="button" onclick="savePrefModal()" class="atelier-btn-primary text-xs">Appliquer</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const cart = [];
+        const platMeta = {};
+        @foreach (var plat in Model)
+        {
+            var escapedJsNom = plat.Nom.Replace("\\", "\\\\").Replace("'", "\\'");
+            var invJsPrix = plat.PrixVente.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var imgJs = GetPlatImage(plat);
+            <text>platMeta[@plat.IdPlat] = { nom: '@Html.Raw(escapedJsNom)', prix: @invJsPrix, img: '@imgJs' };</text>
+        }
+
+        let editingIndex = -1;
+        let activeCategory = 'Tous';
+        let activeSearch = '';
+
+        const quickModifiers = ['Sans olives', 'Bien cuit', 'Peu sucré', 'ALLERGIE ARACHIDES'];
+
+        // Auto-select table if ?tableId=X is present
+        (function initTableFromQuery() {
+            const params = new URLSearchParams(window.location.search);
+            const tid = params.get('tableId');
+            if (tid) {
+                const surPlace = document.getElementById('mode-sur-place');
+                const select = document.getElementById('TableRestaurantId');
+                if (surPlace) surPlace.checked = true;
+                if (select && [...select.options].some(o => o.value === tid)) {
+                    select.value = tid;
+                }
+                toggleTableSelect(true);
+            }
+        })();
+
+        function applyFilters() {
+            let visible = 0;
+            document.querySelectorAll('.menu-card').forEach(card => {
+                const cat = card.getAttribute('data-cat');
+                const name = card.getAttribute('data-name') || '';
+                const matchCat = activeCategory === 'Tous' || cat === activeCategory;
+                const matchSearch = !activeSearch || name.includes(activeSearch);
+                const show = matchCat && matchSearch;
+                card.style.display = show ? 'flex' : 'none';
+                if (show) visible++;
+            });
+            const emptyState = document.getElementById('menu-empty-state');
+            if (emptyState) emptyState.classList.toggle('hidden', visible > 0);
+        }
+
+        function filterCategory(category, btn) {
+            activeCategory = category;
+            document.querySelectorAll('.cat-btn').forEach(b => {
+                b.className = 'cat-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all bg-[#FFFDF9] border border-[#DDD5C7] text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917]';
+                const cnt = b.querySelector('.cat-count');
+                if (cnt) cnt.className = 'cat-count px-1.5 py-0.2 rounded-full font-mono text-[10px] bg-[#EAE3D5] text-[#57534E]';
+            });
+            btn.className = 'cat-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all bg-[#1C1917] text-[#FFFDF9] shadow-sm';
+            const activeCnt = btn.querySelector('.cat-count');
+            if (activeCnt) activeCnt.className = 'cat-count px-1.5 py-0.2 rounded-full font-mono text-[10px] bg-[#C2410C] text-[#FFFDF9]';
+            applyFilters();
+        }
+
+        function filterSearch(query) {
+            activeSearch = (query || '').trim().toLowerCase();
+            const clearBtn = document.getElementById('clear-search-btn');
+            if (clearBtn) clearBtn.classList.toggle('hidden', !activeSearch);
+            applyFilters();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('menu-search');
+            if (input) input.value = '';
+            filterSearch('');
+        }
+
+        function toggleTableSelect(show) {
+            document.getElementById('table-select-wrapper').style.display = show ? 'block' : 'none';
+        }
+
+        function addToCart(platId, nom, prix) {
+            const existing = cart.find(item => item.platId === platId && !item.preferences);
+            if (existing) {
+                existing.quantite += 1;
+            } else {
+                cart.push({ platId, nom, prix, quantite: 1, preferences: '' });
+            }
+            renderCart();
+        }
+
+        function decrementByPlat(platId) {
+            for (let i = cart.length - 1; i >= 0; i--) {
+                if (cart[i].platId === platId) {
+                    cart[i].quantite -= 1;
+                    if (cart[i].quantite <= 0) cart.splice(i, 1);
+                    break;
+                }
+            }
+            renderCart();
+        }
+
+        function updateQty(index, delta) {
+            cart[index].quantite += delta;
+            if (cart[index].quantite <= 0) {
+                cart.splice(index, 1);
+            }
+            renderCart();
+        }
+
+        function clearCart() {
+            cart.length = 0;
+            renderCart();
+        }
+
+        function toggleQuickModifier(index, modText) {
+            const item = cart[index];
+            if (!item) return;
+            const parts = item.preferences
+                ? item.preferences.split(',').map(s => s.trim()).filter(Boolean)
+                : [];
+            const existsIdx = parts.findIndex(p => p.toLowerCase() === modText.toLowerCase());
+            if (existsIdx >= 0) {
+                parts.splice(existsIdx, 1);
+            } else {
+                parts.push(modText);
+            }
+            item.preferences = parts.join(', ');
+            renderCart();
+        }
+
+        function openPrefModal(index) {
+            editingIndex = index;
+            const item = cart[index];
+            document.getElementById('modal-plat-title').textContent = `Personnaliser : ${item.nom}`;
+            document.getElementById('modal-pref-input').value = item.preferences || '';
+            const modal = document.getElementById('pref-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePrefModal() {
+            const modal = document.getElementById('pref-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            editingIndex = -1;
+        }
+
+        function appendPref(text) {
+            const input = document.getElementById('modal-pref-input');
+            const current = input.value.trim();
+            if (!current) {
+                input.value = text;
+            } else if (!current.toLowerCase().includes(text.toLowerCase())) {
+                input.value = current + ', ' + text;
+            }
+        }
+
+        function savePrefModal() {
+            if (editingIndex >= 0 && cart[editingIndex]) {
+                cart[editingIndex].preferences = document.getElementById('modal-pref-input').value.trim();
+                renderCart();
+            }
+            closePrefModal();
+        }
+
+        function updateCardControls() {
+            const qtyByPlat = {};
+            cart.forEach(item => {
+                qtyByPlat[item.platId] = (qtyByPlat[item.platId] || 0) + item.quantite;
+            });
+
+            Object.keys(platMeta).forEach(idStr => {
+                const pid = Number(idStr);
+                const qty = qtyByPlat[pid] || 0;
+                const badge = document.getElementById('card-qty-' + pid);
+                const card = document.getElementById('dish-card-' + pid);
+                const actionWrap = document.getElementById('card-action-' + pid);
+
+                if (badge) {
+                    if (qty > 0) {
+                        badge.textContent = qty + '×';
+                        badge.classList.remove('hidden');
+                    } else {
+                        badge.classList.add('hidden');
+                    }
+                }
+
+                if (card) {
+                    card.classList.toggle('ring-2', qty > 0);
+                    card.classList.toggle('ring-[#C2410C]', qty > 0);
+                    card.classList.toggle('border-[#C2410C]', qty > 0);
+                }
+
+                if (actionWrap) {
+                    const meta = platMeta[pid];
+                    if (qty > 0) {
+                        actionWrap.innerHTML = `
+                            <div class="inline-flex items-center gap-1 p-0.5 rounded-lg bg-[#FEF7EC] border border-[#C2410C]/40">
+                                <button type="button" onclick="decrementByPlat(${pid})"
+                                        class="w-7 h-7 rounded-md bg-[#FFFDF9] hover:bg-[#EAE3D5] text-[#1C1917] font-bold text-sm flex items-center justify-center">−</button>
+                                <span class="w-6 text-center font-mono text-xs font-bold text-[#C2410C]">${qty}</span>
+                                <button type="button" onclick="addToCart(${pid}, '${escapeJs(meta.nom)}', ${meta.prix})"
+                                        class="w-7 h-7 rounded-md bg-[#C2410C] hover:bg-[#9A3412] text-[#FFFDF9] font-bold text-sm flex items-center justify-center">+</button>
+                            </div>`;
+                    } else {
+                        actionWrap.innerHTML = `
+                            <button type="button"
+                                    onclick="addToCart(${pid}, '${escapeJs(meta.nom)}', ${meta.prix})"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1C1917] hover:bg-[#C2410C] text-[#FFFDF9] text-xs font-semibold transition-colors shadow-xs">
+                                <span>+ Ajouter</span>
+                            </button>`;
+                    }
+                }
+            });
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items');
+            const hiddenContainer = document.getElementById('hidden-lines-container');
+            const submitBtn = document.getElementById('submit-order-btn');
+            const badge = document.getElementById('cart-count-badge');
+            const clearBtn = document.getElementById('clear-cart-btn');
+
+            hiddenContainer.innerHTML = '';
+            updateCardControls();
+
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="h-full min-h-[160px] flex flex-col items-center justify-center text-center px-6 py-8 border border-dashed border-[#D4C9B6] rounded-xl bg-[#F9F6F0]/60">
+                        <p class="text-xs font-bold text-[#1C1917]">Commande vide</p>
+                        <p class="text-[11px] text-[#57534E] mt-1">Cliquez sur un plat à gauche pour composer le ticket cuisine.</p>
+                    </div>`;
+                submitBtn.disabled = true;
+                badge.textContent = '0 article';
+                if (clearBtn) clearBtn.classList.add('hidden');
+                updateTotals(0);
+                return;
+            }
+
+            if (clearBtn) clearBtn.classList.remove('hidden');
+
+            let html = '';
+            let totalArticles = 0;
+            let totalHT = 0;
+
+            cart.forEach((item, idx) => {
+                totalArticles += item.quantite;
+                const lineTotal = item.quantite * item.prix;
+                totalHT += lineTotal;
+                const thumbUrl = (platMeta[item.platId] && platMeta[item.platId].img) ? platMeta[item.platId].img : '/images/plats/tajine-poulet.jpg';
+
+                const isAllergy = item.preferences && item.preferences.toUpperCase().includes('ALLERGIE');
+                const prefHtml = item.preferences
+                    ? `<span class="mt-1 inline-block px-2 py-0.5 rounded text-[10px] font-bold ${isAllergy ? 'bg-[#FDF2F2] text-[#7F1D1D] border border-[#F2B8B5]' : 'bg-[#FEF7EC] text-[#78350F] border border-[#F3D49C]'}">${escapeHtml(item.preferences)}</span>`
+                    : '';
+
+                const chipsHtml = quickModifiers.map(mod => {
+                    const active = item.preferences && item.preferences.toLowerCase().includes(mod.toLowerCase());
+                    const isAllergyChip = mod.includes('ALLERGIE');
+                    const chipLabel = isAllergyChip ? '+ Allergie arachides' : `+ ${mod}`;
+                    const cls = active
+                        ? (isAllergyChip ? 'bg-[#991B1B] text-white border-[#991B1B]' : 'bg-[#1C1917] text-white border-[#1C1917]')
+                        : (isAllergyChip ? 'bg-[#FDF2F2] text-[#7F1D1D] border-[#F2B8B5] hover:bg-red-100' : 'bg-[#FFFDF9] text-[#57534E] border-[#DDD5C7] hover:border-[#1C1917]');
+                    return `<button type="button" onclick="toggleQuickModifier(${idx}, '${mod}')" class="px-1.5 py-0.5 rounded border text-[10px] font-semibold transition-colors ${cls}">${chipLabel}</button>`;
+                }).join('');
+
+                html += `
+                    <div class="p-3 rounded-lg border border-[#DDD5C7] bg-[#F9F6F0] space-y-2 shadow-xs">
+                        <div class="flex items-center justify-between gap-2.5">
+                            <img src="${thumbUrl}" alt="" class="w-10 h-10 rounded-md object-cover border border-[#DDD5C7] shrink-0" />
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs font-bold text-[#1C1917] truncate">${escapeHtml(item.nom)}</p>
+                                ${prefHtml}
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="updateQty(${idx}, -1)" class="w-6 h-6 rounded-md border border-[#B8AE9C] bg-[#FFFDF9] hover:bg-[#EAE3D5] text-xs font-bold text-[#1C1917]">−</button>
+                                <span class="w-5 text-center font-mono text-xs font-bold text-[#1C1917]">${item.quantite}</span>
+                                <button type="button" onclick="updateQty(${idx}, 1)" class="w-6 h-6 rounded-md border border-[#B8AE9C] bg-[#FFFDF9] hover:bg-[#EAE3D5] text-xs font-bold text-[#1C1917]">+</button>
+                            </div>
+                            <span class="font-mono tabular-nums text-xs font-bold text-[#1C1917] shrink-0 min-w-[60px] text-right">${lineTotal.toFixed(2)} DH</span>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-1 pt-1.5 border-t border-[#DDD5C7]/80">
+                            <div class="flex flex-wrap gap-1">${chipsHtml}</div>
+                            <button type="button" onclick="openPrefModal(${idx})" class="text-[11px] font-semibold text-[#C2410C] hover:underline shrink-0">
+                                Personnaliser
+                            </button>
+                        </div>
+                    </div>`;
+
+                hiddenContainer.innerHTML += `
+                    <input type="hidden" name="Lignes[${idx}].PlatId" value="${item.platId}" />
+                    <input type="hidden" name="Lignes[${idx}].Quantite" value="${item.quantite}" />
+                    <input type="hidden" name="Lignes[${idx}].PreferencesClient" value="${escapeHtml(item.preferences)}" />`;
+            });
+
+            container.innerHTML = html;
+            submitBtn.disabled = false;
+            badge.textContent = `${totalArticles} article${totalArticles > 1 ? 's' : ''}`;
+            updateTotals(totalHT);
+        }
+
+        function updateTotals(ht) {
+            const tva = ht * 0.10;
+            const ttc = ht + tva;
+            document.getElementById('total-ht').textContent = ht.toFixed(2) + ' DH';
+            document.getElementById('total-tva').textContent = tva.toFixed(2) + ' DH';
+            document.getElementById('total-ttc').textContent = ttc.toFixed(2) + ' DH';
+        }
+
+        function escapeJs(str) {
+            return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+    </script>
+}
