@@ -1,0 +1,454 @@
+@model List<Commande>
+@{
+    ViewData["Title"] = "Cuisine (KDS)";
+    var enAttente = Model.Where(c => c.Statut == StatutCommande.EN_ATTENTE).ToList();
+    var enPreparation = Model.Where(c => c.Statut == StatutCommande.EN_PREPARATION).ToList();
+    var pretes = Model.Where(c => c.Statut == StatutCommande.PRETE).ToList();
+
+    string GetPlatImage(Plat? p)
+    {
+        var n = (p?.Nom ?? "").ToLowerInvariant();
+        if (n.Contains("thé") || n.Contains("menthe")) return "/images/plats/the-menthe.jpg";
+        if (n.Contains("tajine") && n.Contains("poulet")) return "/images/plats/tajine-poulet.jpg";
+        if (n.Contains("tajine")) return "/images/plats/tajine-boeuf.jpg";
+        if (n.Contains("couscous")) return "/images/plats/couscous-royal.jpg";
+        if (n.Contains("salade")) return "/images/plats/salade-marocaine.jpg";
+        if (n.Contains("pastilla")) return "/images/plats/pastilla-lait.jpg";
+        if (n.Contains("briouate")) return "/images/plats/briouates-poulet.jpg";
+        if (n.Contains("orange")) return "/images/plats/oranges-cannelle.jpg";
+        return "/images/plats/tajine-poulet.jpg";
+    }
+}
+
+<div class="min-h-[calc(100vh-90px)] flex flex-col bg-[#E6DFD1]">
+    <!-- Dark Espresso & Brass Expeditor Command Bar -->
+    <div class="bg-[#1C1917] text-[#FFFDF9] border-b-2 border-[#C6A664] px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow-md">
+        <div class="flex items-center gap-3.5">
+            <span class="w-9 h-9 rounded-lg bg-[#292524] border border-[#C6A664]/60 text-[#FDBA74] flex items-center justify-center">
+                <i data-lucide="flame" class="w-5 h-5"></i>
+            </span>
+            <div>
+                <div class="flex items-center gap-2.5">
+                    <h1 class="font-display text-xl font-bold text-[#FFFDF9] leading-none">Passe Cuisine · KDS</h1>
+                    <span class="px-2 py-0.5 rounded-full bg-[#C2410C] text-[#FFFDF9] font-mono text-[11px] font-bold" id="kds-active-count">
+                        @Model.Count ticket@(Model.Count > 1 ? "s" : "") actif@(Model.Count > 1 ? "s" : "")
+                    </span>
+                </div>
+                <p class="text-[11px] text-[#D6D0C4] mt-0.5">Chronomètres temps réel · Vert &lt; 10m · Ambre 10–20m · Rouge &gt; 20m</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#292524] border border-[#3F3A35] font-mono text-xs text-[#F4EFE6]">
+                <i data-lucide="clock" class="w-3.5 h-3.5 text-[#C6A664]"></i>
+                <span id="kds-live-clock">@DateTime.Now.ToString("HH:mm:ss")</span>
+            </div>
+
+            <div class="flex items-center gap-1 p-1 rounded-lg bg-[#292524] border border-[#3F3A35]" id="kds-filters">
+                <button type="button" onclick="filterKds('ALL', this)"
+                        class="kds-filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-[#C2410C] text-[#FFFDF9] transition-colors">
+                    Tous
+                </button>
+                <button type="button" onclick="filterKds('SUR_PLACE', this)"
+                        class="kds-filter-btn px-3 py-1 rounded-md text-xs font-semibold text-[#D6D0C4] hover:text-[#FFFDF9] transition-colors">
+                    Sur Place
+                </button>
+                <button type="button" onclick="filterKds('A_EMPORTER', this)"
+                        class="kds-filter-btn px-3 py-1 rounded-md text-xs font-semibold text-[#D6D0C4] hover:text-[#FFFDF9] transition-colors">
+                    À Emporter
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3-Column Brass Rail Pass Board -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-3 bg-[#CFC6B4] gap-[1px]">
+        <!-- Col 1: En Attente -->
+        <section class="bg-[#EAE3D5] flex flex-col">
+            <div class="p-3.5 bg-[#FFFDF9] border-b border-[#DDD5C7] space-y-2.5 shadow-2xs">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#B45309]"></span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-[#1C1917]">01 · En Attente</span>
+                    </div>
+                    <span class="status-tag status-amber"><span class="status-dot"></span><span class="kds-col-count font-mono" data-col="attente">@enAttente.Count</span></span>
+                </div>
+                <div class="h-3 rounded-md shadow-inner border border-[#785B23]/60"
+                     style="background: linear-gradient(180deg, #E2C67E 0%, #B69146 48%, #7D5E22 100%);"></div>
+            </div>
+
+            <div class="p-4 space-y-5" data-col-body="attente">
+                @if (!enAttente.Any())
+                {
+                    <div class="p-8 text-center text-xs text-[#8C857B] bg-[#FFFDF9]/75 border border-dashed border-[#B8AE9C] rounded-xl space-y-1">
+                        <i data-lucide="inbox" class="w-6 h-6 text-[#B8AE9C] mx-auto"></i>
+                        <p class="font-semibold text-[#57534E]">Aucun bon en attente</p>
+                        <p class="text-[11px]">Les nouvelles commandes apparaissent ici instantanément.</p>
+                    </div>
+                }
+                @foreach (var cmd in enAttente)
+                {
+                    var serveurNom = cmd.Employe != null ? $"{cmd.Employe.Prenom} {cmd.Employe.Nom}".Trim() : "—";
+                    <div class="kds-ticket relative drop-shadow-md" data-type="@cmd.Type" data-col="attente">
+                        <!-- Brass Hanging Clip -->
+                        <div class="mx-auto w-12 h-3 -mb-1 rounded-t-md bg-gradient-to-b from-[#E5C983] to-[#8C6D32] border border-[#5E4618] relative z-10 flex items-center justify-center">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#3E2C0D]"></span>
+                        </div>
+                        <div class="bg-[#FFFDF9] border-x border-t border-[#D5CCBC] rounded-t-lg overflow-hidden">
+                            <div class="h-1.5 w-full bg-[#B45309]"></div>
+                            <div class="p-4 space-y-3">
+                                <div class="flex items-start justify-between pb-2.5 border-b border-dashed border-[#B8AE9C]">
+                                    <div>
+                                        <span class="inline-block px-2 py-0.5 rounded bg-[#1C1917] text-[#FFFDF9] font-mono text-[11px] font-bold">
+                                            @(cmd.Type == TypeCommande.SUR_PLACE && cmd.TableRestaurant != null ? $"TABLE {cmd.TableRestaurant.Numero:D2}" : "À EMPORTER")
+                                        </span>
+                                        <p class="font-mono text-xs font-bold text-[#57534E] mt-1">#@cmd.NumeroTicket · @serveurNom</p>
+                                    </div>
+                                    <div class="text-right font-mono">
+                                        <span class="kds-timer inline-block px-2.5 py-1 rounded-md text-xs font-bold tabular-nums shadow-2xs"
+                                              data-created="@cmd.DateHeure.ToString("yyyy-MM-ddTHH:mm:ss")">
+                                            00:00
+                                        </span>
+                                        <p class="text-[10px] text-[#8C857B] mt-1">Reçu à @cmd.DateHeure.ToString("HH:mm")</p>
+                                    </div>
+                                </div>
+
+                                <ul class="space-y-2.5">
+                                    @foreach (var l in cmd.Lignes)
+                                    {
+                                        var isAllergy = !string.IsNullOrWhiteSpace(l.PreferencesClient) && l.PreferencesClient.Contains("ALLERGIE", StringComparison.OrdinalIgnoreCase);
+                                        var imgUrl = GetPlatImage(l.Plat);
+                                        <li class="text-xs p-2 rounded-lg bg-[#F9F6F0] border border-[#EAE3D5]">
+                                            <label class="flex items-center gap-2.5 cursor-pointer">
+                                                <input type="checkbox" onchange="toggleDishCheck(this)"
+                                                       class="w-4 h-4 accent-[#2D5A3C] rounded cursor-pointer shrink-0" />
+                                                <img src="@imgUrl" alt="" class="w-9 h-9 rounded-md object-cover border border-[#DDD5C7] shrink-0" />
+                                                <div class="dish-label flex-1 min-w-0 transition-opacity">
+                                                    <span class="inline-block px-1.5 py-0.2 rounded bg-[#1C1917] text-[#FFFDF9] font-mono text-xs font-bold mr-1">@(l.Quantite)×</span>
+                                                    <span class="font-bold text-[#1C1917] text-sm">@l.Plat?.Nom</span>
+                                                </div>
+                                            </label>
+                                            @if (!string.IsNullOrWhiteSpace(l.PreferencesClient))
+                                            {
+                                                <div class="mt-2 px-2.5 py-1.5 rounded text-[11px] font-bold @(isAllergy ? "bg-[#FDF2F2] text-[#7F1D1D] border border-[#F2B8B5] border-l-4 border-l-[#991B1B]" : "bg-[#FEF7EC] text-[#78350F] border border-[#F3D49C]")">
+                                                    @(isAllergy ? "⚠ ALERTE : " : "Note : ")@l.PreferencesClient
+                                                </div>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+
+                                @if (!string.IsNullOrWhiteSpace(cmd.NotesGenerales))
+                                {
+                                    <p class="px-2.5 py-1.5 rounded-md bg-[#F4EFE6] border border-[#DDD5C7] text-[11px] font-medium text-[#57534E]">
+                                        Consigne : @cmd.NotesGenerales
+                                    </p>
+                                }
+
+                                <form asp-controller="Cuisine" asp-action="ChangerStatut" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@cmd.IdCommande" />
+                                    <input type="hidden" name="statut" value="@StatutCommande.EN_PREPARATION" />
+                                    <button type="submit" class="w-full h-[40px] atelier-btn-terracotta text-xs shadow-xs">
+                                        <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+                                        <span>Lancer en Cuisson →</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="serrated-bottom"></div>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <!-- Col 2: En Préparation -->
+        <section class="bg-[#EAE3D5] flex flex-col">
+            <div class="p-3.5 bg-[#FFFDF9] border-b border-[#DDD5C7] space-y-2.5 shadow-2xs">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#C2410C]"></span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-[#1C1917]">02 · En Préparation</span>
+                    </div>
+                    <span class="status-tag status-crimson"><span class="status-dot"></span><span class="kds-col-count font-mono" data-col="prep">@enPreparation.Count</span></span>
+                </div>
+                <div class="h-3 rounded-md shadow-inner border border-[#785B23]/60"
+                     style="background: linear-gradient(180deg, #E2C67E 0%, #B69146 48%, #7D5E22 100%);"></div>
+            </div>
+
+            <div class="p-4 space-y-5" data-col-body="prep">
+                @if (!enPreparation.Any())
+                {
+                    <div class="p-8 text-center text-xs text-[#8C857B] bg-[#FFFDF9]/75 border border-dashed border-[#B8AE9C] rounded-xl space-y-1">
+                        <i data-lucide="chef-hat" class="w-6 h-6 text-[#B8AE9C] mx-auto"></i>
+                        <p class="font-semibold text-[#57534E]">Aucune cuisson en cours</p>
+                        <p class="text-[11px]">Lancez un ticket en attente pour démarrer le dressage.</p>
+                    </div>
+                }
+                @foreach (var cmd in enPreparation)
+                {
+                    var serveurNom = cmd.Employe != null ? $"{cmd.Employe.Prenom} {cmd.Employe.Nom}".Trim() : "—";
+                    <div class="kds-ticket relative drop-shadow-md" data-type="@cmd.Type" data-col="prep">
+                        <div class="mx-auto w-12 h-3 -mb-1 rounded-t-md bg-gradient-to-b from-[#E5C983] to-[#8C6D32] border border-[#5E4618] relative z-10 flex items-center justify-center">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#3E2C0D]"></span>
+                        </div>
+                        <div class="bg-[#FFFDF9] border-x border-t border-[#D5CCBC] rounded-t-lg overflow-hidden">
+                            <div class="h-1.5 w-full bg-[#C2410C]"></div>
+                            <div class="p-4 space-y-3">
+                                <div class="flex items-start justify-between pb-2.5 border-b border-dashed border-[#B8AE9C]">
+                                    <div>
+                                        <span class="inline-block px-2 py-0.5 rounded bg-[#C2410C] text-[#FFFDF9] font-mono text-[11px] font-bold">
+                                            @(cmd.Type == TypeCommande.SUR_PLACE && cmd.TableRestaurant != null ? $"TABLE {cmd.TableRestaurant.Numero:D2}" : "À EMPORTER")
+                                        </span>
+                                        <p class="font-mono text-xs font-bold text-[#57534E] mt-1">#@cmd.NumeroTicket · @serveurNom</p>
+                                    </div>
+                                    <div class="text-right font-mono">
+                                        <span class="kds-timer inline-block px-2.5 py-1 rounded-md text-xs font-bold tabular-nums shadow-2xs"
+                                              data-created="@cmd.DateHeure.ToString("yyyy-MM-ddTHH:mm:ss")">
+                                            00:00
+                                        </span>
+                                        <p class="text-[10px] text-[#8C857B] mt-1">Reçu à @cmd.DateHeure.ToString("HH:mm")</p>
+                                    </div>
+                                </div>
+
+                                <!-- Live Dish Completion Progress -->
+                                <div class="space-y-1">
+                                    <div class="flex justify-between text-[10px] font-mono text-[#57534E]">
+                                        <span>Progression dressage</span>
+                                        <span class="chit-progress-label font-bold text-[#1C1917]">0 / @cmd.Lignes.Count</span>
+                                    </div>
+                                    <div class="w-full h-1.5 rounded-full bg-[#EAE3D5] overflow-hidden">
+                                        <div class="chit-progress-bar h-full bg-[#2D5A3C] transition-all duration-200" style="width: 0%"></div>
+                                    </div>
+                                </div>
+
+                                <ul class="space-y-2.5">
+                                    @foreach (var l in cmd.Lignes)
+                                    {
+                                        var isAllergy = !string.IsNullOrWhiteSpace(l.PreferencesClient) && l.PreferencesClient.Contains("ALLERGIE", StringComparison.OrdinalIgnoreCase);
+                                        var imgUrl = GetPlatImage(l.Plat);
+                                        <li class="text-xs p-2 rounded-lg bg-[#F9F6F0] border border-[#EAE3D5]">
+                                            <label class="flex items-center gap-2.5 cursor-pointer">
+                                                <input type="checkbox" onchange="toggleDishCheck(this)"
+                                                       class="w-4 h-4 accent-[#2D5A3C] rounded cursor-pointer shrink-0" />
+                                                <img src="@imgUrl" alt="" class="w-9 h-9 rounded-md object-cover border border-[#DDD5C7] shrink-0" />
+                                                <div class="dish-label flex-1 min-w-0 transition-opacity">
+                                                    <span class="inline-block px-1.5 py-0.2 rounded bg-[#1C1917] text-[#FFFDF9] font-mono text-xs font-bold mr-1">@(l.Quantite)×</span>
+                                                    <span class="font-bold text-[#1C1917] text-sm">@l.Plat?.Nom</span>
+                                                </div>
+                                            </label>
+                                            @if (!string.IsNullOrWhiteSpace(l.PreferencesClient))
+                                            {
+                                                <div class="mt-2 px-2.5 py-1.5 rounded text-[11px] font-bold @(isAllergy ? "bg-[#FDF2F2] text-[#7F1D1D] border border-[#F2B8B5] border-l-4 border-l-[#991B1B]" : "bg-[#FEF7EC] text-[#78350F] border border-[#F3D49C]")">
+                                                    @(isAllergy ? "⚠ ALERTE : " : "Note : ")@l.PreferencesClient
+                                                </div>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+
+                                @if (!string.IsNullOrWhiteSpace(cmd.NotesGenerales))
+                                {
+                                    <p class="px-2.5 py-1.5 rounded-md bg-[#F4EFE6] border border-[#DDD5C7] text-[11px] font-medium text-[#57534E]">
+                                        Consigne : @cmd.NotesGenerales
+                                    </p>
+                                }
+
+                                <form asp-controller="Cuisine" asp-action="ChangerStatut" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@cmd.IdCommande" />
+                                    <input type="hidden" name="statut" value="@StatutCommande.PRETE" />
+                                    <button type="submit" class="w-full h-[40px] rounded-md bg-[#2D5A3C] hover:bg-[#1F422B] text-[#FFFDF9] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shadow-xs">
+                                        <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+                                        <span>Sonner Passe · Marquer Prête ✓</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="serrated-bottom"></div>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <!-- Col 3: Prêtes à Servir -->
+        <section class="bg-[#EAE3D5] flex flex-col">
+            <div class="p-3.5 bg-[#FFFDF9] border-b border-[#DDD5C7] space-y-2.5 shadow-2xs">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#2D5A3C]"></span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-[#1C1917]">03 · Prêtes à Servir</span>
+                    </div>
+                    <span class="status-tag status-olive"><span class="status-dot"></span><span class="kds-col-count font-mono" data-col="prete">@pretes.Count</span></span>
+                </div>
+                <div class="h-3 rounded-md shadow-inner border border-[#785B23]/60"
+                     style="background: linear-gradient(180deg, #E2C67E 0%, #B69146 48%, #7D5E22 100%);"></div>
+            </div>
+
+            <div class="p-4 space-y-5" data-col-body="prete">
+                @if (!pretes.Any())
+                {
+                    <div class="p-8 text-center text-xs text-[#8C857B] bg-[#FFFDF9]/75 border border-dashed border-[#B8AE9C] rounded-xl space-y-1">
+                        <i data-lucide="check-circle-2" class="w-6 h-6 text-[#B8AE9C] mx-auto"></i>
+                        <p class="font-semibold text-[#57534E]">Passe libre</p>
+                        <p class="text-[11px]">Les plats prêts à être enlevés par les serveurs s'affichent ici.</p>
+                    </div>
+                }
+                @foreach (var cmd in pretes)
+                {
+                    var serveurNom = cmd.Employe != null ? $"{cmd.Employe.Prenom} {cmd.Employe.Nom}".Trim() : "—";
+                    <div class="kds-ticket relative drop-shadow-md" data-type="@cmd.Type" data-col="prete">
+                        <div class="mx-auto w-12 h-3 -mb-1 rounded-t-md bg-gradient-to-b from-[#E5C983] to-[#8C6D32] border border-[#5E4618] relative z-10 flex items-center justify-center">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#3E2C0D]"></span>
+                        </div>
+                        <div class="bg-[#FFFDF9] border-x border-t border-[#BCD4C4] rounded-t-lg overflow-hidden">
+                            <div class="h-1.5 w-full bg-[#2D5A3C]"></div>
+                            <div class="p-4 space-y-3">
+                                <div class="flex items-start justify-between pb-2.5 border-b border-dashed border-[#B8AE9C]">
+                                    <div>
+                                        <span class="inline-block px-2 py-0.5 rounded bg-[#2D5A3C] text-[#FFFDF9] font-mono text-[11px] font-bold">
+                                            @(cmd.Type == TypeCommande.SUR_PLACE && cmd.TableRestaurant != null ? $"TABLE {cmd.TableRestaurant.Numero:D2}" : "À EMPORTER")
+                                        </span>
+                                        <p class="font-mono text-xs font-bold text-[#57534E] mt-1">#@cmd.NumeroTicket · @serveurNom</p>
+                                    </div>
+                                    <div class="text-right font-mono">
+                                        <span class="kds-timer inline-block px-2.5 py-1 rounded-md text-xs font-bold tabular-nums shadow-2xs"
+                                              data-created="@cmd.DateHeure.ToString("yyyy-MM-ddTHH:mm:ss")">
+                                            00:00
+                                        </span>
+                                        <p class="text-[10px] text-[#2D5A3C] font-bold mt-1">PRÊT AU PASSE</p>
+                                    </div>
+                                </div>
+
+                                <ul class="space-y-2">
+                                    @foreach (var l in cmd.Lignes)
+                                    {
+                                        var isAllergy = !string.IsNullOrWhiteSpace(l.PreferencesClient) && l.PreferencesClient.Contains("ALLERGIE", StringComparison.OrdinalIgnoreCase);
+                                        var imgUrl = GetPlatImage(l.Plat);
+                                        <li class="text-xs p-2 rounded-lg bg-[#EEF5F0]/60 border border-[#BCD4C4]">
+                                            <div class="flex items-center gap-2.5">
+                                                <img src="@imgUrl" alt="" class="w-8 h-8 rounded-md object-cover border border-[#BCD4C4] shrink-0" />
+                                                <span class="font-mono text-xs font-bold text-[#1F422B]">@(l.Quantite)×</span>
+                                                <span class="font-bold text-[#1C1917] text-sm">@l.Plat?.Nom</span>
+                                            </div>
+                                            @if (!string.IsNullOrWhiteSpace(l.PreferencesClient))
+                                            {
+                                                <div class="mt-1.5 px-2.5 py-1 rounded text-[11px] font-bold @(isAllergy ? "bg-[#FDF2F2] text-[#7F1D1D] border border-[#F2B8B5] border-l-4 border-l-[#991B1B]" : "bg-[#FEF7EC] text-[#78350F] border border-[#F3D49C]")">
+                                                    @(isAllergy ? "⚠ " : "")@l.PreferencesClient
+                                                </div>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+
+                                <form asp-controller="Cuisine" asp-action="ChangerStatut" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@cmd.IdCommande" />
+                                    <input type="hidden" name="statut" value="@StatutCommande.SERVIE" />
+                                    <button type="submit" class="w-full h-[40px] atelier-btn-primary text-xs">
+                                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                        <span>Confirmer Enlèvement Salle</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="serrated-bottom"></div>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function toggleDishCheck(cb) {
+            const li = cb.closest('li');
+            const label = li.querySelector('.dish-label');
+            if (label) {
+                label.classList.toggle('line-through', cb.checked);
+                label.classList.toggle('opacity-45', cb.checked);
+            }
+            const ticket = cb.closest('.kds-ticket');
+            if (ticket) {
+                const all = ticket.querySelectorAll('input[type="checkbox"]');
+                const done = ticket.querySelectorAll('input[type="checkbox"]:checked');
+                const bar = ticket.querySelector('.chit-progress-bar');
+                const txt = ticket.querySelector('.chit-progress-label');
+                if (bar && all.length > 0) {
+                    bar.style.width = Math.round((done.length / all.length) * 100) + '%';
+                }
+                if (txt) {
+                    txt.textContent = `${done.length} / ${all.length}`;
+                }
+            }
+        }
+
+        function filterKds(type, btn) {
+            document.querySelectorAll('.kds-filter-btn').forEach(b => {
+                b.className = 'kds-filter-btn px-3 py-1 rounded-md text-xs font-semibold text-[#D6D0C4] hover:text-[#FFFDF9] transition-colors';
+            });
+            btn.className = 'kds-filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-[#C2410C] text-[#FFFDF9] transition-colors';
+
+            let visibleCount = 0;
+            const colCounts = { attente: 0, prep: 0, prete: 0 };
+            document.querySelectorAll('.kds-ticket').forEach(ticket => {
+                const tType = ticket.getAttribute('data-type');
+                const col = ticket.getAttribute('data-col');
+                const show = (type === 'ALL' || tType === type);
+                ticket.style.display = show ? 'block' : 'none';
+                if (show) {
+                    visibleCount++;
+                    if (col && colCounts[col] !== undefined) colCounts[col]++;
+                }
+            });
+
+            document.querySelectorAll('.kds-col-count').forEach(el => {
+                const col = el.getAttribute('data-col');
+                if (col && colCounts[col] !== undefined) el.textContent = colCounts[col];
+            });
+
+            const badge = document.getElementById('kds-active-count');
+            if (badge) {
+                badge.textContent = `${visibleCount} ticket${visibleCount > 1 ? 's' : ''} actif${visibleCount > 1 ? 's' : ''}`;
+            }
+        }
+
+        function updateTimers() {
+            const now = new Date();
+            const clockEl = document.getElementById('kds-live-clock');
+            if (clockEl) {
+                clockEl.textContent = now.toTimeString().slice(0, 8);
+            }
+
+            const nowMs = now.getTime();
+            document.querySelectorAll('.kds-timer').forEach(el => {
+                const createdStr = el.getAttribute('data-created');
+                const createdMs = Date.parse(createdStr);
+                if (isNaN(createdMs)) return;
+
+                const diffSec = Math.max(0, Math.floor((nowMs - createdMs) / 1000));
+                const mins = Math.floor(diffSec / 60);
+                const secs = diffSec % 60;
+                el.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+                el.classList.remove(
+                    'bg-[#EEF5F0]', 'text-[#1F422B]', 'border', 'border-[#BCD4C4]',
+                    'bg-[#FEF7EC]', 'text-[#78350F]', 'border-[#F3D49C]',
+                    'bg-[#FDF2F2]', 'text-[#7F1D1D]', 'border-[#F2B8B5]', 'animate-pulse'
+                );
+
+                if (mins < 10) {
+                    el.classList.add('bg-[#EEF5F0]', 'text-[#1F422B]', 'border', 'border-[#BCD4C4]');
+                } else if (mins <= 20) {
+                    el.classList.add('bg-[#FEF7EC]', 'text-[#78350F]', 'border', 'border-[#F3D49C]');
+                } else {
+                    el.classList.add('bg-[#FDF2F2]', 'text-[#7F1D1D]', 'border', 'border-[#F2B8B5]', 'animate-pulse');
+                }
+            });
+        }
+
+        updateTimers();
+        setInterval(updateTimers, 1000);
+    </script>
+}
