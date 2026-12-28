@@ -1,0 +1,234 @@
+@model List<Plat>
+@{
+    ViewData["Title"] = "Plats & Fiches Techniques";
+    var ingredients = ViewBag.Ingredients as List<Ingredient> ?? new List<Ingredient>();
+    var coutMoyen = Model.Any() ? Model.Average(p => p.CalculerCoutRevient()) : 0.0;
+    var margeMoyennePct = Model.Any(p => p.PrixVente > 0)
+        ? Model.Where(p => p.PrixVente > 0).Average(p => ((p.PrixVente - p.CalculerCoutRevient()) / p.PrixVente) * 100.0)
+        : 0.0;
+
+    string GetPlatImage(Plat p)
+    {
+        var n = p.Nom.ToLowerInvariant();
+        if (n.Contains("thé") || n.Contains("menthe")) return "/images/plats/the-menthe.jpg";
+        if (n.Contains("tajine") && n.Contains("poulet")) return "/images/plats/tajine-poulet.jpg";
+        if (n.Contains("tajine")) return "/images/plats/tajine-boeuf.jpg";
+        if (n.Contains("couscous")) return "/images/plats/couscous-royal.jpg";
+        if (n.Contains("salade")) return "/images/plats/salade-marocaine.jpg";
+        if (n.Contains("pastilla")) return "/images/plats/pastilla-lait.jpg";
+        if (n.Contains("briouate")) return "/images/plats/briouates-poulet.jpg";
+        if (n.Contains("orange")) return "/images/plats/oranges-cannelle.jpg";
+        return p.Categorie switch
+        {
+            "Boissons" => "/images/plats/the-menthe.jpg",
+            "Desserts" => "/images/plats/pastilla-lait.jpg",
+            "Entrées" => "/images/plats/salade-marocaine.jpg",
+            _ => "/images/plats/tajine-poulet.jpg"
+        };
+    }
+}
+
+<div class="min-h-[calc(100vh-90px)] flex flex-col bg-[#F4EFE6] p-4 lg:p-5 space-y-4">
+    <!-- Top Culinary R&D Summary Strip -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-3.5 flex items-center justify-between shadow-2xs">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E]">PLATS À LA CARTE</p>
+                <p class="mt-1 text-2xl font-bold font-mono tabular-nums text-[#1C1917]">@Model.Count</p>
+            </div>
+            <span class="w-9 h-9 rounded-lg bg-[#FEF7EC] border border-[#F3D49C] text-[#C2410C] flex items-center justify-center">
+                <i data-lucide="book-open" class="w-4 h-4"></i>
+            </span>
+        </div>
+
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-3.5 flex items-center justify-between shadow-2xs">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E]">COÛT MATIÈRE MOYEN</p>
+                <p class="mt-1 text-2xl font-bold font-mono tabular-nums text-[#1C1917]">@coutMoyen.ToString("F2") <span class="text-xs font-semibold text-[#8C857B]">DH</span></p>
+            </div>
+            <span class="w-9 h-9 rounded-lg bg-[#F9F6F0] border border-[#DDD5C7] text-[#57534E] flex items-center justify-center">
+                <i data-lucide="scale" class="w-4 h-4"></i>
+            </span>
+        </div>
+
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-3.5 flex items-center justify-between shadow-2xs">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E]">TAUX DE MARGE MOYEN</p>
+                <p class="mt-1 text-2xl font-bold font-mono tabular-nums text-[#2D5A3C]">@margeMoyennePct.ToString("F1")%</p>
+            </div>
+            <span class="w-9 h-9 rounded-lg bg-[#EEF5F0] border border-[#BCD4C4] text-[#2D5A3C] flex items-center justify-center">
+                <i data-lucide="percent" class="w-4 h-4"></i>
+            </span>
+        </div>
+    </div>
+
+    <!-- Main 2-Column Workspace -->
+    <div class="flex-1 flex flex-col lg:flex-row gap-4 items-start">
+        <!-- Left Forms Pane (360px) -->
+        <section class="w-full lg:w-[360px] shrink-0 space-y-4">
+            <!-- Form 1: Nouveau Plat -->
+            <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl shadow-xs overflow-hidden">
+                <div class="px-5 py-3 bg-[#1C1917] text-[#FFFDF9]">
+                    <p class="font-mono text-[9px] uppercase tracking-[0.14em] text-[#FDBA74]">CRÉATION CARTE</p>
+                    <h2 class="font-display text-xl font-bold leading-tight">Nouveau Plat</h2>
+                </div>
+                <form asp-controller="Stocks" asp-action="CreerPlat" method="post" class="p-5 space-y-3">
+                    @Html.AntiForgeryToken()
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-1">Nom du plat</label>
+                        <input type="text" name="nom" required placeholder="Ex: Tajine Agneau Pruneaux" class="w-full px-3 py-2 text-xs atelier-input" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-1">Catégorie</label>
+                            <select name="categorie" class="w-full px-2.5 py-2 text-xs atelier-input">
+                                <option value="Entrées">Entrées</option>
+                                <option value="Plats" selected>Plats</option>
+                                <option value="Desserts">Desserts</option>
+                                <option value="Boissons">Boissons</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-1">Prix Vente (DH)</label>
+                            <input type="number" name="prixVente" step="0.5" min="1" required placeholder="120" class="w-full px-2.5 py-2 text-xs font-mono atelier-input" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-1">Description</label>
+                        <textarea name="description" rows="2" placeholder="Saveurs, accompagnements..." class="w-full px-3 py-2 text-xs atelier-input"></textarea>
+                    </div>
+                    <button type="submit" class="w-full h-[38px] atelier-btn-terracotta text-xs">
+                        <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                        <span>Ajouter à la Carte</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Form 2: Associer un Ingrédient -->
+            <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl shadow-xs overflow-hidden">
+                <div class="px-5 py-3 bg-[#F9F6F0] border-b border-[#DDD5C7]">
+                    <p class="font-mono text-[9px] uppercase tracking-[0.14em] text-[#2D5A3C] font-bold">FICHE TECHNIQUE</p>
+                    <h2 class="font-display text-xl font-bold text-[#1C1917] leading-tight">Associer un Ingrédient</h2>
+                </div>
+                <form asp-controller="Stocks" asp-action="AjouterComposition" method="post" class="p-5 space-y-3">
+                    @Html.AntiForgeryToken()
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-1">Plat cible</label>
+                        <select name="platId" class="w-full px-2.5 py-2 text-xs atelier-input">
+                            @foreach (var p in Model)
+                            {
+                                <option value="@p.IdPlat">@p.Nom (@p.Categorie)</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-1">Ingrédient Économat</label>
+                        <select name="ingredientId" class="w-full px-2.5 py-2 text-xs atelier-input">
+                            @foreach (var i in ingredients)
+                            {
+                                <option value="@i.IdIngredient">@i.Nom (@i.UniteMesure · @i.CoutUnitaire.ToString("F0") DH/@i.UniteMesure)</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-1">Quantité nette / portion</label>
+                        <input type="number" name="quantiteNecessaire" step="0.001" min="0.001" required placeholder="0.25" class="w-full px-3 py-2 text-xs font-mono atelier-input" />
+                    </div>
+                    <button type="submit" class="w-full h-[38px] atelier-btn-primary text-xs">
+                        <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i>
+                        <span>Incorporer à la Recette</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Right: Catalogue & Fiches Techniques with Studio Photography -->
+        <section class="flex-1 w-full bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl shadow-xs overflow-hidden flex flex-col">
+            <div class="px-5 py-3.5 bg-[#F9F6F0] border-b border-[#DDD5C7] flex items-center justify-between">
+                <div>
+                    <h2 class="font-display text-xl font-bold text-[#1C1917]">Catalogue &amp; Fiches Techniques</h2>
+                    <p class="text-[11px] text-[#57534E]">Calcul automatique du coût matière et déstockage proportionnel à chaque commande.</p>
+                </div>
+                <a asp-controller="Stocks" asp-action="Index" class="atelier-btn-secondary text-xs">
+                    <i data-lucide="boxes" class="w-3.5 h-3.5"></i>
+                    <span>Voir Stocks</span>
+                </a>
+            </div>
+
+            <div class="overflow-x-auto flex-1">
+                <table class="w-full border-collapse">
+                    <thead>
+                        <tr class="bg-[#EAE3D5]/75 border-b border-[#DDD5C7] text-[10px] font-bold uppercase tracking-[0.08em] text-[#57534E]">
+                            <th class="px-4 py-2.5 text-left">PLAT</th>
+                            <th class="px-4 py-2.5 text-left">COMPOSITION PAR PORTION</th>
+                            <th class="px-4 py-2.5 text-right">COÛT REVIENT</th>
+                            <th class="px-4 py-2.5 text-right">MARGE BRUTE</th>
+                            <th class="px-4 py-2.5 text-right">PRIX VENTE</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#EAE3D5] text-xs">
+                        @foreach (var plat in Model)
+                        {
+                            var cout = plat.CalculerCoutRevient();
+                            var marge = plat.PrixVente - cout;
+                            var margePct = plat.PrixVente > 0 ? Math.Clamp((int)Math.Round((marge / plat.PrixVente) * 100.0), 0, 100) : 0;
+                            var imgUrl = GetPlatImage(plat);
+
+                            <tr class="hover:bg-[#F9F6F0] transition-colors align-middle">
+                                <td class="px-4 py-3.5 text-left">
+                                    <div class="flex items-center gap-3">
+                                        <img src="@imgUrl" alt="@plat.Nom" class="w-14 h-14 rounded-xl object-cover border border-[#DDD5C7] shadow-2xs shrink-0" />
+                                        <div class="min-w-0">
+                                            <p class="font-display text-base font-bold text-[#1C1917] leading-tight">@plat.Nom</p>
+                                            <span class="mt-1 inline-block px-2 py-0.5 rounded bg-[#EAE3D5] text-[10px] font-semibold text-[#57534E]">@plat.Categorie</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3.5 text-left">
+                                    @if (plat.Compositions.Any())
+                                    {
+                                        <div class="flex flex-wrap gap-1.5">
+                                            @foreach (var comp in plat.Compositions)
+                                            {
+                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F9F6F0] border border-[#DDD5C7] text-[11px] font-medium text-[#1C1917]">
+                                                    <span class="font-mono font-bold text-[#C2410C]">@comp.QuantiteNecessaire @comp.Unite</span>
+                                                    <span class="text-[#8C857B]">·</span>
+                                                    <span>@comp.Ingredient?.Nom</span>
+                                                    <form asp-controller="Stocks" asp-action="RetirerIngredient" method="post" class="inline">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="platId" value="@plat.IdPlat" />
+                                                        <input type="hidden" name="ingredientId" value="@comp.IngredientId" />
+                                                        <button type="submit" title="Retirer de la fiche technique"
+                                                                class="ml-0.5 w-4 h-4 rounded-full hover:bg-[#FDF2F2] text-[#8C857B] hover:text-[#991B1B] font-bold inline-flex items-center justify-center leading-none">
+                                                            ×
+                                                        </button>
+                                                    </form>
+                                                </span>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-[#8C857B] italic">Aucun ingrédient assigné</span>
+                                    }
+                                </td>
+                                <td class="px-4 py-3.5 text-right font-mono tabular-nums text-[#57534E] whitespace-nowrap">@cout.ToString("F2") DH</td>
+                                <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                                    <div class="inline-flex flex-col items-end gap-1">
+                                        <span class="font-mono tabular-nums font-bold text-[#2D5A3C]">
+                                            +@marge.ToString("F2") DH <span class="text-[10px] font-semibold text-[#57534E]">(@margePct%)</span>
+                                        </span>
+                                        <span class="w-24 h-1.5 rounded-full bg-[#EAE3D5] overflow-hidden inline-block">
+                                            <span class="block h-full bg-[#2D5A3C] rounded-full" style="width: @(margePct)%"></span>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3.5 text-right font-mono tabular-nums text-sm font-bold text-[#1C1917] whitespace-nowrap">@plat.PrixVente.ToString("F2") DH</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>

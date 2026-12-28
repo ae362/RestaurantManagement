@@ -1,0 +1,225 @@
+@model List<Ingredient>
+@{
+    ViewData["Title"] = "Stocks";
+    var mouvements = ViewBag.Mouvements as List<MouvementStock> ?? new List<MouvementStock>();
+    var valeurStockTotal = Model.Sum(i => i.QuantiteStock * i.CoutUnitaire);
+    var alertCount = Model.Count(i => i.EstEnRupture() || i.EstSousSeuilAlerte());
+    var mouvementsJour = mouvements.Count(m => m.DateMouvement.Date == DateTime.Today);
+}
+
+<div class="min-h-[calc(100vh-90px)] flex flex-col bg-[#F4EFE6] p-4 lg:p-5 space-y-4">
+    <!-- Top Cellar & Pantry KPI Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-3.5 flex items-center justify-between shadow-2xs">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E]">RÉFÉRENCES ÉCONOMAT</p>
+                <p class="mt-1 text-2xl font-bold font-mono tabular-nums text-[#1C1917]">@Model.Count</p>
+            </div>
+            <span class="w-9 h-9 rounded-lg bg-[#F9F6F0] border border-[#DDD5C7] text-[#1C1917] flex items-center justify-center">
+                <i data-lucide="boxes" class="w-4 h-4"></i>
+            </span>
+        </div>
+
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-3.5 flex items-center justify-between shadow-2xs">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E]">VALEUR DU STOCK</p>
+                <p class="mt-1 text-2xl font-bold font-mono tabular-nums text-[#1C1917]">@valeurStockTotal.ToString("F0") <span class="text-xs font-semibold text-[#8C857B]">DH</span></p>
+            </div>
+            <span class="w-9 h-9 rounded-lg bg-[#EEF5F0] border border-[#BCD4C4] text-[#2D5A3C] flex items-center justify-center">
+                <i data-lucide="coins" class="w-4 h-4"></i>
+            </span>
+        </div>
+
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-3.5 flex items-center justify-between shadow-2xs">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E]">SEUILS CRITIQUES</p>
+                <p class="mt-1 text-2xl font-bold font-mono tabular-nums @(alertCount > 0 ? "text-[#991B1B]" : "text-[#2D5A3C]")">@alertCount</p>
+            </div>
+            <span class="w-9 h-9 rounded-lg @(alertCount > 0 ? "bg-[#FDF2F2] border border-[#F2B8B5] text-[#991B1B]" : "bg-[#EEF5F0] border border-[#BCD4C4] text-[#2D5A3C]") flex items-center justify-center">
+                <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            </span>
+        </div>
+
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-3.5 flex items-center justify-between shadow-2xs">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E]">MOUVEMENTS DU JOUR</p>
+                <p class="mt-1 text-2xl font-bold font-mono tabular-nums text-[#C2410C]">@mouvementsJour</p>
+            </div>
+            <span class="w-9 h-9 rounded-lg bg-[#FEF7EC] border border-[#F3D49C] text-[#C2410C] flex items-center justify-center">
+                <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+            </span>
+        </div>
+    </div>
+
+    <!-- Top Inventory Ledger Card -->
+    <section class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl shadow-xs overflow-hidden">
+        <div class="px-5 py-3.5 bg-[#1C1917] text-[#FFFDF9] flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div>
+                    <p class="font-mono text-[9px] uppercase tracking-[0.15em] text-[#D6D0C4]">ÉCONOMAT &amp; MATIÈRES PREMIÈRES</p>
+                    <h2 class="font-display text-xl font-bold leading-tight">Inventaire des Ingrédients</h2>
+                </div>
+                @if (alertCount > 0)
+                {
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#991B1B] text-[#FFFDF9] font-mono text-[11px] font-bold">
+                        @alertCount alerte@(alertCount > 1 ? "s" : "")
+                    </span>
+                }
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                <div class="flex items-center gap-1 bg-[#292524] p-1 rounded-lg border border-[#3F3A35]">
+                    <button type="button" onclick="filterStock('ALL', this)" class="stock-filter-btn px-2.5 py-1 rounded text-xs font-semibold bg-[#C2410C] text-[#FFFDF9]">Tous</button>
+                    <button type="button" onclick="filterStock('ALERT', this)" class="stock-filter-btn px-2.5 py-1 rounded text-xs font-semibold text-[#D6D0C4] hover:text-white">Alertes (@alertCount)</button>
+                </div>
+
+                @if (User.IsInRole("GERANT"))
+                {
+                    <a asp-controller="Stocks" asp-action="Plats" class="px-3 py-1.5 rounded-lg bg-[#292524] hover:bg-[#C2410C] border border-[#3F3A35] text-xs font-semibold text-[#FFFDF9] transition-colors">
+                        Fiches Techniques →
+                    </a>
+                }
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full border-collapse">
+                <thead>
+                    <tr class="bg-[#EAE3D5]/75 border-b border-[#DDD5C7] text-[10px] font-bold uppercase tracking-[0.08em] text-[#57534E]">
+                        <th class="px-4 py-2.5 text-left">INGRÉDIENT</th>
+                        <th class="px-4 py-2.5 text-left">ÉTAT</th>
+                        <th class="px-4 py-2.5 text-right">STOCK DISPONIBLE</th>
+                        <th class="px-4 py-2.5 text-right">SEUIL ALERTE</th>
+                        <th class="px-4 py-2.5 text-right">COÛT UNITAIRE</th>
+                        <th class="px-4 py-2.5 text-right">VALEUR</th>
+                        <th class="px-4 py-2.5 text-right">RÉAPPROVISIONNEMENT</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#EAE3D5] text-xs">
+                    @foreach (var ing in Model)
+                    {
+                        var enRupture = ing.EstEnRupture();
+                        var sousSeuil = ing.EstSousSeuilAlerte();
+                        var isAlert = enRupture || sousSeuil;
+                        var ratioMax = Math.Max(ing.SeuilAlerte * 4, 0.2);
+                        var pct = Math.Clamp((int)Math.Round((ing.QuantiteStock / ratioMax) * 100), 4, 100);
+                        var valeurLigne = ing.QuantiteStock * ing.CoutUnitaire;
+
+                        var barColor = enRupture ? "bg-[#991B1B]" : sousSeuil ? "bg-[#C2410C]" : "bg-[#2D5A3C]";
+                        var tagClass = enRupture ? "status-crimson" : sousSeuil ? "status-amber" : "status-olive";
+                        var tagLabel = enRupture ? "Rupture" : sousSeuil ? "Seuil critique" : "Normal";
+                        var stepPreset = ing.UniteMesure == "kg" && ing.SeuilAlerte < 0.2 ? "0.05" : "5";
+
+                        <tr class="stock-row hover:bg-[#F9F6F0] transition-colors @(isAlert ? "bg-[#FEF7EC]/40" : "")" data-alert="@(isAlert ? "1" : "0")">
+                            <td class="px-4 py-2.5 text-left">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-7 h-7 rounded-md @(isAlert ? "bg-[#FEF7EC] border border-[#F3D49C] text-[#C2410C]" : "bg-[#F9F6F0] border border-[#DDD5C7] text-[#57534E]") font-mono text-[10px] font-bold flex items-center justify-center shrink-0">
+                                        @ing.UniteMesure
+                                    </span>
+                                    <span class="font-bold text-[#1C1917]">@ing.Nom</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-2.5 text-left whitespace-nowrap">
+                                <span class="status-tag @tagClass"><span class="status-dot"></span><span>@tagLabel</span></span>
+                            </td>
+                            <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                                <div class="inline-flex flex-col items-end gap-1">
+                                    <span class="font-mono tabular-nums font-bold text-[#1C1917]">@ing.QuantiteStock.ToString("F2") @ing.UniteMesure</span>
+                                    <span class="w-28 h-1.5 rounded-full bg-[#EAE3D5] overflow-hidden inline-block">
+                                        <span class="block h-full @barColor rounded-full" style="width: @(pct)%"></span>
+                                    </span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-2.5 text-right font-mono tabular-nums text-[#57534E] whitespace-nowrap">@ing.SeuilAlerte.ToString("F2") @ing.UniteMesure</td>
+                            <td class="px-4 py-2.5 text-right font-mono tabular-nums text-[#57534E] whitespace-nowrap">@ing.CoutUnitaire.ToString("F2") DH</td>
+                            <td class="px-4 py-2.5 text-right font-mono tabular-nums font-semibold text-[#1C1917] whitespace-nowrap">@valeurLigne.ToString("F2") DH</td>
+                            <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                                <form asp-controller="Stocks" asp-action="Reapprovisionner" method="post" class="inline-flex items-center justify-end gap-1.5">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@ing.IdIngredient" />
+                                    <button type="button" onclick="this.nextElementSibling.value='@stepPreset'"
+                                            class="px-1.5 py-1 rounded border border-[#DDD5C7] bg-[#F9F6F0] hover:border-[#C2410C] font-mono text-[10px] font-bold text-[#57534E]"
+                                            title="Pré-remplir +@stepPreset @ing.UniteMesure">
+                                        +@stepPreset
+                                    </button>
+                                    <input type="number" name="quantite" step="0.01" min="0.01" placeholder="Qté" required
+                                           class="w-20 px-2 py-1 text-right font-mono text-xs atelier-input" />
+                                    <button type="submit" class="atelier-btn-primary !h-[30px] !px-2.5 text-xs">
+                                        + Entrée
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Bottom Audit Log Card -->
+    <section class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl shadow-xs overflow-hidden flex-1 flex flex-col">
+        <div class="px-5 py-3 bg-[#F9F6F0] border-b border-[#DDD5C7] flex items-center justify-between">
+            <div>
+                <h2 class="font-display text-lg font-bold text-[#1C1917]">Journal des Mouvements (Entrées / Sorties)</h2>
+                <p class="text-[11px] text-[#57534E]">Traçabilité automatique des réceptions fournisseurs et déductions cuisine.</p>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-[#EAE3D5] font-mono text-xs font-bold text-[#1C1917]">@mouvements.Count derniers</span>
+        </div>
+
+        <div class="overflow-x-auto flex-1">
+            <table class="w-full border-collapse">
+                <thead>
+                    <tr class="bg-[#EAE3D5]/75 border-b border-[#DDD5C7] text-[10px] font-bold uppercase tracking-[0.08em] text-[#57534E]">
+                        <th class="px-4 py-2.5 text-left">HORODATAGE</th>
+                        <th class="px-4 py-2.5 text-left">INGRÉDIENT</th>
+                        <th class="px-4 py-2.5 text-left">OPÉRATION</th>
+                        <th class="px-4 py-2.5 text-right">VARIATION</th>
+                        <th class="px-4 py-2.5 text-left">MOTIF / RÉFÉRENCE</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#EAE3D5] text-xs">
+                    @if (!mouvements.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="px-4 py-8 text-center text-[#8C857B]">Aucun mouvement de stock enregistré.</td>
+                        </tr>
+                    }
+                    @foreach (var m in mouvements)
+                    {
+                        var isEntree = m.TypeMouvement == "ENTREE_ACHAT";
+                        <tr class="hover:bg-[#F9F6F0] transition-colors">
+                            <td class="px-4 py-2.5 text-left font-mono tabular-nums text-[#57534E] whitespace-nowrap">@m.DateMouvement.ToString("dd/MM/yyyy · HH:mm")</td>
+                            <td class="px-4 py-2.5 text-left font-bold text-[#1C1917]">@m.Ingredient?.Nom</td>
+                            <td class="px-4 py-2.5 text-left whitespace-nowrap">
+                                <span class="status-tag @(isEntree ? "status-olive" : "status-amber")">
+                                    <span class="status-dot"></span>
+                                    <span>@(isEntree ? "↗ Entrée Achat" : "↘ Sortie Vente")</span>
+                                </span>
+                            </td>
+                            <td class="px-4 py-2.5 text-right font-mono tabular-nums font-bold whitespace-nowrap @(isEntree ? "text-[#2D5A3C]" : "text-[#991B1B]")">
+                                @(isEntree ? "+" : "-")@m.Quantite.ToString("F3").TrimEnd('0').TrimEnd('.') @m.Ingredient?.UniteMesure
+                            </td>
+                            <td class="px-4 py-2.5 text-left text-[#57534E]">@m.Motif</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        function filterStock(mode, btn) {
+            document.querySelectorAll('.stock-filter-btn').forEach(b => {
+                b.className = 'stock-filter-btn px-2.5 py-1 rounded text-xs font-semibold text-[#D6D0C4] hover:text-white';
+            });
+            btn.className = 'stock-filter-btn px-2.5 py-1 rounded text-xs font-semibold bg-[#C2410C] text-[#FFFDF9]';
+
+            document.querySelectorAll('.stock-row').forEach(r => {
+                const isAlert = r.getAttribute('data-alert') === '1';
+                r.style.display = (mode === 'ALL' || isAlert) ? '' : 'none';
+            });
+        }
+    </script>
+}
