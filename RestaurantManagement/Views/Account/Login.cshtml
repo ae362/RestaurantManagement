@@ -1,0 +1,220 @@
+@{
+    ViewData["Title"] = "Connexion";
+    Layout = "_Layout";
+}
+
+<div class="min-h-screen flex flex-col lg:flex-row bg-[#F4EFE6]">
+    <!-- Left 52%: Marrakech Riad Architectural Hospitality Panel -->
+    <div class="lg:w-[52%] bg-[#1C1917] text-[#FFFDF9] p-8 lg:p-14 flex flex-col justify-between relative overflow-hidden">
+        <!-- Local Riad Courtyard Photography + Rich Warm Espresso Scrim -->
+        <img src="~/images/riad-courtyard.jpg"
+             asp-append-version="true"
+             alt="Cour de Riad Marrakech"
+             class="absolute inset-0 w-full h-full object-cover opacity-35 scale-105 pointer-events-none select-none" />
+        <div class="absolute inset-0 bg-gradient-to-br from-[#1C1917]/95 via-[#1C1917]/75 to-[#2C1E14]/92 pointer-events-none"></div>
+
+        <!-- Subtle Geometric Zellige Lattice Watermark -->
+        <div class="absolute inset-0 opacity-[0.07] pointer-events-none"
+             style="background-image: url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M24 0L48 24L24 48L0 24Z M24 8L40 24L24 40L8 24Z' fill='none' stroke='%23FFFDF9' stroke-width='1'/%3E%3C/svg%3E&quot;);"></div>
+
+        <div class="relative z-10 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+                <svg class="w-11 h-11 text-[#C2410C] drop-shadow-md" viewBox="0 0 32 32" fill="none">
+                    <rect x="2" y="2" width="28" height="28" rx="7" fill="#1C1917" stroke="#C2410C" stroke-width="1.6" />
+                    <path d="M16 6.5L19.2 12.8L25.5 16L19.2 19.2L16 25.5L12.8 19.2L6.5 16L12.8 12.8L16 6.5Z" stroke="#FFFDF9" stroke-width="1.4" stroke-linejoin="round" />
+                    <circle cx="16" cy="16" r="2.2" fill="#C2410C" />
+                </svg>
+                <div>
+                    <p class="font-display text-2xl font-bold tracking-tight text-[#FFFDF9]">Le Palais Marocain</p>
+                    <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D6D0C4]">MAISON DE HAUTE GASTRONOMIE · MARRAKECH</p>
+                </div>
+            </div>
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFFDF9]/10 border border-[#FFFDF9]/15 backdrop-blur-xs font-mono text-[10px] text-[#F4EFE6]">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#4ADE80]"></span>
+                Atelier POS · Hors-ligne actif
+            </span>
+        </div>
+
+        <div class="relative z-10 my-10 max-w-xl space-y-5">
+            <span class="inline-block px-2.5 py-1 rounded bg-[#C2410C]/25 border border-[#C2410C]/50 font-mono text-[10px] font-bold uppercase tracking-widest text-[#FDBA74]">
+                ÉDITION SERVICE CONTINU
+            </span>
+            <h1 class="font-display text-4xl lg:text-[52px] font-bold leading-[1.08] tracking-tight text-[#FFFDF9]">
+                L'art de l'hospitalité marocaine, orchestré en temps réel.
+            </h1>
+            <p class="text-sm text-[#E7E2D8]/90 leading-relaxed max-w-lg border-l-2 border-[#C2410C] pl-4">
+                Du plan architectural de la salle jusqu'au passe cuisine KDS, au pilotage des marges matière et à l'encaissement PDF, chaque brigade travaille en harmonie.
+            </p>
+
+            <!-- Featured Dishes Strip -->
+            <div class="pt-2 flex items-center gap-3">
+                <div class="flex -space-x-2.5">
+                    <img src="~/images/plats/tajine-poulet.jpg" alt="" class="w-10 h-10 rounded-full object-cover border-2 border-[#1C1917] shadow-md" />
+                    <img src="~/images/plats/couscous-royal.jpg" alt="" class="w-10 h-10 rounded-full object-cover border-2 border-[#1C1917] shadow-md" />
+                    <img src="~/images/plats/the-menthe.jpg" alt="" class="w-10 h-10 rounded-full object-cover border-2 border-[#1C1917] shadow-md" />
+                    <img src="~/images/plats/pastilla-lait.jpg" alt="" class="w-10 h-10 rounded-full object-cover border-2 border-[#1C1917] shadow-md" />
+                </div>
+                <p class="text-xs text-[#D6D0C4]">
+                    <strong class="text-[#FFFDF9]">Carte Signature</strong> · Fiches techniques &amp; coûts matière intégrés
+                </p>
+            </div>
+        </div>
+
+        <div class="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-3 pt-6 border-t border-[#FFFDF9]/15 text-xs">
+            <div class="p-3 rounded-lg bg-[#1C1917]/55 border border-[#FFFDF9]/10 backdrop-blur-xs">
+                <p class="font-mono text-[11px] uppercase tracking-wider text-[#FDBA74] font-bold">01 · SALLE</p>
+                <p class="mt-1 text-[#E7E2D8]">Plan architectural &amp; réservations ±2h</p>
+            </div>
+            <div class="p-3 rounded-lg bg-[#1C1917]/55 border border-[#FFFDF9]/10 backdrop-blur-xs">
+                <p class="font-mono text-[11px] uppercase tracking-wider text-[#FDBA74] font-bold">02 · CUISINE</p>
+                <p class="mt-1 text-[#E7E2D8]">Passe KDS chronométré &amp; allergies</p>
+            </div>
+            <div class="p-3 rounded-lg bg-[#1C1917]/55 border border-[#FFFDF9]/10 backdrop-blur-xs">
+                <p class="font-mono text-[11px] uppercase tracking-wider text-[#FDBA74] font-bold">03 · CAISSE</p>
+                <p class="mt-1 text-[#E7E2D8]">Promotions, stocks &amp; factures PDF</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right 48%: Centered Warm Ivory Login Studio -->
+    <div class="lg:w-[48%] bg-[#F4EFE6] flex items-center justify-center p-6 lg:p-12">
+        <div class="w-full max-w-[440px] bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl shadow-lg overflow-hidden">
+            <div class="h-1.5 w-full bg-gradient-to-r from-[#C2410C] via-[#D97706] to-[#2D5A3C]"></div>
+            <div class="zellige-frieze"></div>
+            <div class="p-7 space-y-5">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <p class="font-mono text-[10px] font-bold uppercase tracking-widest text-[#C2410C]">ACCÈS BRIGADE</p>
+                        <h2 class="font-display text-3xl font-bold text-[#1C1917] mt-0.5">Ouverture de Poste</h2>
+                        <p class="mt-0.5 text-xs text-[#57534E]">Identifiez-vous pour rejoindre le service du jour.</p>
+                    </div>
+                    <span class="w-10 h-10 rounded-lg bg-[#FEF7EC] border border-[#F3D49C] text-[#C2410C] flex items-center justify-center shrink-0">
+                        <i data-lucide="key-round" class="w-5 h-5"></i>
+                    </span>
+                </div>
+
+                @if (TempData["Error"] is string errorMsg)
+                {
+                    <div class="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-[#FDF2F2] border border-[#F2B8B5] text-[#7F1D1D] text-xs font-semibold">
+                        <i data-lucide="alert-circle" class="w-4 h-4 text-[#991B1B] shrink-0"></i>
+                        <span>@errorMsg</span>
+                    </div>
+                }
+
+                <form asp-controller="Account" asp-action="Login" method="post" class="space-y-3.5">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+
+                    <div>
+                        <label for="email" class="block text-[11px] font-bold uppercase tracking-wider text-[#57534E] mb-1">
+                            Adresse E-mail
+                        </label>
+                        <div class="relative">
+                            <i data-lucide="mail" class="w-4 h-4 text-[#8C857B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input type="email" id="email" name="email" required
+                                   placeholder="prenom@resto.ma"
+                                   class="w-full pl-9 pr-3 py-2.5 text-sm atelier-input" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="motDePasse" class="block text-[11px] font-bold uppercase tracking-wider text-[#57534E] mb-1">
+                            Mot de Passe
+                        </label>
+                        <div class="relative">
+                            <i data-lucide="lock" class="w-4 h-4 text-[#8C857B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input type="password" id="motDePasse" name="motDePasse" required
+                                   placeholder="••••••••"
+                                   class="w-full pl-9 pr-3 py-2.5 text-sm atelier-input" />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full h-[42px] text-xs atelier-btn-terracotta shadow-sm">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>Ouvrir la Session →</span>
+                    </button>
+                </form>
+
+                <!-- 1-Click Team Access Cards -->
+                <div class="pt-4 border-t border-[#DDD5C7]">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E]">
+                            Accès Rapide Brigade (1 clic)
+                        </p>
+                        <span class="font-mono text-[10px] text-[#8C857B]">Mdp : Demo123!</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <form asp-controller="Account" asp-action="DemoLogin" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="role" value="@RoleEmploye.GERANT" />
+                            <input type="hidden" name="email" value="ayoub@resto.ma" />
+                            <button type="submit" class="w-full text-left p-2.5 rounded-lg border border-[#DDD5C7] bg-[#F9F6F0] hover:border-[#C2410C] hover:bg-white flex items-center gap-2.5 transition-all shadow-2xs">
+                                <span class="w-7 h-7 rounded-full bg-[#1C1917] text-[#FFFDF9] font-mono text-xs font-bold flex items-center justify-center shrink-0">A</span>
+                                <span class="min-w-0">
+                                    <span class="block text-xs font-bold text-[#1C1917] truncate">Ayoub</span>
+                                    <span class="block text-[10px] text-[#C2410C] font-semibold">Gérant</span>
+                                </span>
+                            </button>
+                        </form>
+
+                        <form asp-controller="Account" asp-action="DemoLogin" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="role" value="@RoleEmploye.CAISSIER" />
+                            <input type="hidden" name="email" value="ikram@resto.ma" />
+                            <button type="submit" class="w-full text-left p-2.5 rounded-lg border border-[#DDD5C7] bg-[#F9F6F0] hover:border-[#C2410C] hover:bg-white flex items-center gap-2.5 transition-all shadow-2xs">
+                                <span class="w-7 h-7 rounded-full bg-[#2D5A3C] text-[#FFFDF9] font-mono text-xs font-bold flex items-center justify-center shrink-0">I</span>
+                                <span class="min-w-0">
+                                    <span class="block text-xs font-bold text-[#1C1917] truncate">Ikram</span>
+                                    <span class="block text-[10px] text-[#2D5A3C] font-semibold">Caissier</span>
+                                </span>
+                            </button>
+                        </form>
+
+                        <form asp-controller="Account" asp-action="DemoLogin" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="role" value="@RoleEmploye.SERVEUR" />
+                            <input type="hidden" name="email" value="adam@resto.ma" />
+                            <button type="submit" class="w-full text-left p-2.5 rounded-lg border border-[#DDD5C7] bg-[#F9F6F0] hover:border-[#C2410C] hover:bg-white flex items-center gap-2.5 transition-all shadow-2xs">
+                                <span class="w-7 h-7 rounded-full bg-[#C2410C] text-[#FFFDF9] font-mono text-xs font-bold flex items-center justify-center shrink-0">A</span>
+                                <span class="min-w-0">
+                                    <span class="block text-xs font-bold text-[#1C1917] truncate">Adam</span>
+                                    <span class="block text-[10px] text-[#57534E] font-semibold">Serveur · Salle</span>
+                                </span>
+                            </button>
+                        </form>
+
+                        <form asp-controller="Account" asp-action="DemoLogin" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="role" value="@RoleEmploye.CUISINIER" />
+                            <input type="hidden" name="email" value="saad@resto.ma" />
+                            <button type="submit" class="w-full text-left p-2.5 rounded-lg border border-[#DDD5C7] bg-[#F9F6F0] hover:border-[#C2410C] hover:bg-white flex items-center gap-2.5 transition-all shadow-2xs">
+                                <span class="w-7 h-7 rounded-full bg-[#B45309] text-[#FFFDF9] font-mono text-xs font-bold flex items-center justify-center shrink-0">S</span>
+                                <span class="min-w-0">
+                                    <span class="block text-xs font-bold text-[#1C1917] truncate">Saad</span>
+                                    <span class="block text-[10px] text-[#B45309] font-semibold">Chef Cuisinier</span>
+                                </span>
+                            </button>
+                        </form>
+
+                        <form asp-controller="Account" asp-action="DemoLogin" method="post" class="col-span-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="role" value="@RoleEmploye.SERVEUR" />
+                            <input type="hidden" name="email" value="aymane@resto.ma" />
+                            <button type="submit" class="w-full text-left p-2.5 rounded-lg border border-[#DDD5C7] bg-[#F9F6F0] hover:border-[#C2410C] hover:bg-white flex items-center justify-between gap-2.5 transition-all shadow-2xs">
+                                <span class="flex items-center gap-2.5">
+                                    <span class="w-7 h-7 rounded-full bg-[#57534E] text-[#FFFDF9] font-mono text-xs font-bold flex items-center justify-center shrink-0">A</span>
+                                    <span>
+                                        <span class="block text-xs font-bold text-[#1C1917]">Aymane</span>
+                                        <span class="block text-[10px] text-[#57534E] font-semibold">Serveur · Terrasse Jardin</span>
+                                    </span>
+                                </span>
+                                <span class="font-mono text-[10px] text-[#C2410C] font-bold">Connexion →</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
