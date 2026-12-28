@@ -1,0 +1,342 @@
+@model List<Employe>
+@{
+    ViewData["Title"] = "Personnel & Planning";
+    var plannings = ViewBag.Plannings as List<Planning> ?? new List<Planning>();
+    var taches = ViewBag.Taches as List<Tache> ?? new List<Tache>();
+
+    var nbActifs = Model.Count(e => e.Actif);
+    var todayOnly = DateOnly.FromDateTime(DateTime.Today);
+    var shiftsJour = plannings.Where(p => p.DateShift == todayOnly).ToList();
+    var heuresJour = shiftsJour.Sum(p => p.CalculerHeures());
+    var tachesTerminees = taches.Count(t => t.Statut == StatutTache.TERMINEE);
+    var pctTaches = taches.Any() ? (int)Math.Round((tachesTerminees * 100.0) / taches.Count) : 0;
+}
+
+<div class="min-h-[calc(100vh-90px)] flex flex-col bg-[#F4EFE6] p-4 lg:p-5 space-y-4">
+    <!-- Top Brigade KPI Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-3.5 flex items-center justify-between shadow-2xs">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E]">BRIGADE ACTIVE</p>
+                <p class="mt-1 text-2xl font-bold font-mono tabular-nums text-[#1C1917]">@nbActifs <span class="text-xs font-normal text-[#8C857B]">/ @Model.Count</span></p>
+            </div>
+            <span class="w-9 h-9 rounded-lg bg-[#F9F6F0] border border-[#DDD5C7] text-[#1C1917] flex items-center justify-center">
+                <i data-lucide="users" class="w-4 h-4"></i>
+            </span>
+        </div>
+
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-3.5 flex items-center justify-between shadow-2xs">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E]">SHIFTS AUJOURD'HUI</p>
+                <p class="mt-1 text-2xl font-bold font-mono tabular-nums text-[#C2410C]">@shiftsJour.Count</p>
+            </div>
+            <span class="w-9 h-9 rounded-lg bg-[#FEF7EC] border border-[#F3D49C] text-[#C2410C] flex items-center justify-center">
+                <i data-lucide="calendar-range" class="w-4 h-4"></i>
+            </span>
+        </div>
+
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-3.5 flex items-center justify-between shadow-2xs">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E]">VOLUME HORAIRE JOUR</p>
+                <p class="mt-1 text-2xl font-bold font-mono tabular-nums text-[#1C1917]">@heuresJour.ToString("F1")<span class="text-xs font-semibold text-[#8C857B]">h</span></p>
+            </div>
+            <span class="w-9 h-9 rounded-lg bg-[#F9F6F0] border border-[#DDD5C7] text-[#57534E] flex items-center justify-center">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+            </span>
+        </div>
+
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-3.5 flex items-center justify-between shadow-2xs">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#57534E]">TÂCHES ACCOMPLIES</p>
+                <p class="mt-1 text-2xl font-bold font-mono tabular-nums text-[#2D5A3C]">@tachesTerminees <span class="text-xs font-normal text-[#8C857B]">/ @taches.Count</span></p>
+            </div>
+            <span class="w-9 h-9 rounded-lg bg-[#EEF5F0] border border-[#BCD4C4] text-[#2D5A3C] flex items-center justify-center">
+                <i data-lucide="check-square" class="w-4 h-4"></i>
+            </span>
+        </div>
+    </div>
+
+    <!-- Main 2-Column Workspace -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Left (7 cols): Équipe & Rôles + Planning des Shifts -->
+        <div class="lg:col-span-7 space-y-4">
+            <!-- Équipe & Rôles -->
+            <section class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl shadow-xs overflow-hidden">
+                <div class="px-5 py-3.5 bg-[#1C1917] text-[#FFFDF9] flex items-center justify-between">
+                    <div>
+                        <p class="font-mono text-[9px] uppercase tracking-[0.15em] text-[#D6D0C4]">RESSOURCES HUMAINES</p>
+                        <h2 class="font-display text-xl font-bold leading-tight">Équipe &amp; Rôles</h2>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#292524] border border-[#3F3A35] font-mono text-xs text-[#F4EFE6]">@Model.Count membre(s)</span>
+                </div>
+
+                <form asp-controller="Personnel" asp-action="CreerEmploye" method="post" class="p-4 bg-[#F9F6F0] border-b border-[#DDD5C7] grid grid-cols-2 sm:grid-cols-6 gap-2.5 items-end">
+                    @Html.AntiForgeryToken()
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-[#57534E] mb-1">Prénom</label>
+                        <input type="text" name="prenom" required placeholder="Prénom" class="w-full px-2.5 py-1.5 text-xs atelier-input" />
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-[#57534E] mb-1">Nom</label>
+                        <input type="text" name="nom" required placeholder="Nom" class="w-full px-2.5 py-1.5 text-xs atelier-input" />
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-[10px] font-bold uppercase text-[#57534E] mb-1">E-mail professionnel</label>
+                        <input type="email" name="email" required placeholder="prenom@resto.ma" class="w-full px-2.5 py-1.5 text-xs atelier-input" />
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-[#57534E] mb-1">Rôle</label>
+                        <select name="role" class="w-full px-2 py-1.5 text-xs atelier-input">
+                            <option value="@RoleEmploye.SERVEUR">Serveur</option>
+                            <option value="@RoleEmploye.CUISINIER">Cuisinier</option>
+                            <option value="@RoleEmploye.CAISSIER">Caissier</option>
+                            <option value="@RoleEmploye.GERANT">Gérant</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-[#57534E] mb-1">Taux DH/h</label>
+                        <input type="number" name="tauxHoraire" value="60" required class="w-full px-2 py-1.5 text-xs font-mono atelier-input" />
+                    </div>
+                    <div class="col-span-2">
+                        <input type="text" name="telephone" placeholder="Téléphone (0661-...)" class="w-full px-2.5 py-1.5 text-xs font-mono atelier-input" />
+                    </div>
+                    <div class="col-span-2">
+                        <input type="password" name="motDePasse" value="Demo123!" required placeholder="Mot de passe" class="w-full px-2.5 py-1.5 text-xs atelier-input" />
+                    </div>
+                    <div class="col-span-2">
+                        <button type="submit" class="w-full atelier-btn-terracotta !h-[32px] text-xs">+ Recruter</button>
+                    </div>
+                </form>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse">
+                        <thead>
+                            <tr class="bg-[#EAE3D5]/75 border-b border-[#DDD5C7] text-[10px] font-bold uppercase tracking-[0.08em] text-[#57534E]">
+                                <th class="px-4 py-2.5 text-left">MEMBRE</th>
+                                <th class="px-4 py-2.5 text-left">FONCTION</th>
+                                <th class="px-4 py-2.5 text-right">TAUX HORAIRE</th>
+                                <th class="px-4 py-2.5 text-left">STATUT</th>
+                                <th class="px-4 py-2.5 text-right">ACCÈS</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#EAE3D5] text-xs">
+                            @foreach (var emp in Model)
+                            {
+                                var nomComplet = $"{emp.Prenom} {emp.Nom}".Trim();
+                                var initial = !string.IsNullOrEmpty(nomComplet) ? nomComplet[0].ToString().ToUpperInvariant() : "E";
+                                var (avatarBg, roleBadge) = emp.Role switch
+                                {
+                                    RoleEmploye.GERANT => ("bg-[#1C1917]", "bg-[#1C1917] text-[#FFFDF9]"),
+                                    RoleEmploye.CUISINIER => ("bg-[#B45309]", "bg-[#FEF7EC] text-[#78350F] border border-[#F3D49C]"),
+                                    RoleEmploye.CAISSIER => ("bg-[#2D5A3C]", "bg-[#EEF5F0] text-[#1F422B] border border-[#BCD4C4]"),
+                                    _ => ("bg-[#C2410C]", "bg-[#F9F6F0] text-[#1C1917] border border-[#DDD5C7]")
+                                };
+
+                                <tr class="hover:bg-[#F9F6F0] transition-colors">
+                                    <td class="px-4 py-3 text-left">
+                                        <div class="flex items-center gap-2.5">
+                                            <span class="w-8 h-8 rounded-full @avatarBg text-[#FFFDF9] font-mono text-xs font-bold flex items-center justify-center shrink-0">@initial</span>
+                                            <div>
+                                                <p class="font-bold text-[#1C1917]">@nomComplet</p>
+                                                <p class="text-[11px] text-[#57534E]">@emp.Email · <span class="font-mono">@emp.Telephone</span></p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-3 text-left whitespace-nowrap">
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold @roleBadge">@emp.Role</span>
+                                    </td>
+                                    <td class="px-4 py-3 text-right font-mono tabular-nums font-semibold text-[#1C1917] whitespace-nowrap">@emp.TauxHoraire.ToString("F2") DH/h</td>
+                                    <td class="px-4 py-3 text-left whitespace-nowrap">
+                                        <span class="status-tag @(emp.Actif ? "status-olive" : "status-crimson")">
+                                            <span class="status-dot"></span>
+                                            <span>@(emp.Actif ? "Actif" : "Inactif")</span>
+                                        </span>
+                                    </td>
+                                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                                        <form asp-controller="Personnel" asp-action="ToggleActif" method="post" class="inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@emp.IdEmploye" />
+                                            <button type="submit" class="atelier-btn-secondary !h-[28px] !px-2.5 text-[11px]">
+                                                @(emp.Actif ? "Suspendre" : "Réactiver")
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Planning des Shifts with Visual Timeline Bar -->
+            <section class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl shadow-xs overflow-hidden">
+                <div class="px-5 py-3 bg-[#F9F6F0] border-b border-[#DDD5C7] flex items-center justify-between">
+                    <div>
+                        <h2 class="font-display text-xl font-bold text-[#1C1917]">Planning des Shifts</h2>
+                        <p class="text-[11px] text-[#57534E]">Amplitude journalière visualisée sur plage 08h00 – 24h00.</p>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#EAE3D5] font-mono text-xs font-bold text-[#1C1917]">@plannings.Count shift(s)</span>
+                </div>
+
+                <form asp-controller="Personnel" asp-action="AjouterPlanning" method="post" class="p-4 bg-[#F4EFE6]/60 border-b border-[#DDD5C7] grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-end">
+                    @Html.AntiForgeryToken()
+                    <div class="col-span-2">
+                        <label class="block text-[10px] font-bold uppercase text-[#57534E] mb-1">Employé</label>
+                        <select name="employeId" class="w-full px-2.5 py-1.5 text-xs atelier-input">
+                            @foreach (var emp in Model.Where(e => e.Actif))
+                            {
+                                <option value="@emp.IdEmploye">@($"{emp.Prenom} {emp.Nom}".Trim())</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-[#57534E] mb-1">Date</label>
+                        <input type="date" name="dateShift" value="@DateTime.Today.ToString("yyyy-MM-dd")" required class="w-full px-2 py-1.5 text-xs font-mono atelier-input" />
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-[#57534E] mb-1">Début</label>
+                        <input type="time" name="heureDebut" value="11:30" required class="w-full px-2 py-1.5 text-xs font-mono atelier-input" />
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-[#57534E] mb-1">Fin</label>
+                        <input type="time" name="heureFin" value="22:00" required class="w-full px-2 py-1.5 text-xs font-mono atelier-input" />
+                    </div>
+                    <div class="col-span-2 sm:col-span-3">
+                        <input type="text" name="posteAssigne" placeholder="Poste assigné (ex: Salle Principale, Passe Chaud...)" required class="w-full px-2.5 py-1.5 text-xs atelier-input" />
+                    </div>
+                    <div class="col-span-2">
+                        <button type="submit" class="w-full atelier-btn-primary !h-[32px] text-xs">+ Planifier Shift</button>
+                    </div>
+                </form>
+
+                <div class="divide-y divide-[#EAE3D5]">
+                    @foreach (var p in plannings)
+                    {
+                        var isTodayShift = p.DateShift == todayOnly;
+                        var startHour = p.HeureDebut.Hour + (p.HeureDebut.Minute / 60.0);
+                        var endHour = p.HeureFin.Hour + (p.HeureFin.Minute / 60.0);
+                        if (endHour < startHour) endHour = 24.0;
+                        var leftPct = Math.Clamp(((startHour - 8.0) / 16.0) * 100.0, 0.0, 92.0);
+                        var widthPct = Math.Clamp(((endHour - startHour) / 16.0) * 100.0, 8.0, 100.0 - leftPct);
+                        var leftStr = leftPct.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+                        var widthStr = widthPct.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+
+                        <div class="px-5 py-3 space-y-2 text-xs hover:bg-[#F9F6F0] transition-colors">
+                            <div class="flex items-center justify-between gap-3">
+                                <div>
+                                    <span class="font-bold text-[#1C1917]">@($"{p.Employe?.Prenom} {p.Employe?.Nom}".Trim())</span>
+                                    <span class="text-[#8C857B] mx-1">·</span>
+                                    <span class="font-medium text-[#57534E]">@p.PosteAssigne</span>
+                                </div>
+                                <div class="flex items-center gap-2 font-mono tabular-nums">
+                                    @if (isTodayShift)
+                                    {
+                                        <span class="px-2 py-0.5 rounded-full bg-[#FEF7EC] border border-[#F3D49C] font-sans text-[10px] font-bold text-[#C2410C]">Aujourd'hui</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-[#8C857B]">@p.DateShift.ToString("dd/MM")</span>
+                                    }
+                                    <span class="font-bold text-[#1C1917]">@p.HeureDebut.ToString("HH:mm")–@p.HeureFin.ToString("HH:mm")</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-[#EAE3D5] text-[10px] font-bold text-[#1C1917]">@p.CalculerHeures().ToString("F1")h</span>
+                                </div>
+                            </div>
+                            <!-- Visual 08h–24h Shift Bar -->
+                            <div class="relative w-full h-2 rounded-full bg-[#EAE3D5] overflow-hidden">
+                                <div class="absolute top-0 bottom-0 rounded-full bg-gradient-to-r from-[#C2410C] to-[#D97706]"
+                                     style="left: @(leftStr)%; width: @(widthStr)%;"></div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+
+        <!-- Right (5 cols): Checklist des Tâches Opérationnelles -->
+        <section class="lg:col-span-5 bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl shadow-xs overflow-hidden flex flex-col">
+            <div class="px-5 py-3.5 bg-[#1C1917] text-[#FFFDF9] space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="font-mono text-[9px] uppercase tracking-[0.15em] text-[#D6D0C4]">MISE EN PLACE &amp; CONTRÔLES</p>
+                        <h2 class="font-display text-xl font-bold leading-tight">Checklist Opérationnelle</h2>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#2D5A3C] font-mono text-xs font-bold text-[#FFFDF9]">@pctTaches%</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-[#292524] overflow-hidden">
+                    <div class="h-full bg-[#4ADE80] rounded-full transition-all" style="width: @(pctTaches)%"></div>
+                </div>
+            </div>
+
+            <form asp-controller="Personnel" asp-action="AjouterTache" method="post" class="p-4 bg-[#F9F6F0] border-b border-[#DDD5C7] grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
+                @Html.AntiForgeryToken()
+                <div class="sm:col-span-2">
+                    <label class="block text-[10px] font-bold uppercase text-[#57534E] mb-1">Responsable</label>
+                    <select name="employeId" class="w-full px-2.5 py-1.5 text-xs atelier-input">
+                        @foreach (var emp in Model.Where(e => e.Actif))
+                        {
+                            <option value="@emp.IdEmploye">@($"{emp.Prenom} {emp.Nom}".Trim())</option>
+                        }
+                    </select>
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-[10px] font-bold uppercase text-[#57534E] mb-1">Échéance</label>
+                    <input type="datetime-local" name="dateEcheance" value="@DateTime.Today.AddHours(19).ToString("yyyy-MM-ddTHH:mm")" required class="w-full px-2 py-1.5 text-xs font-mono atelier-input" />
+                </div>
+                <div class="sm:col-span-3">
+                    <input type="text" name="titre" placeholder="Nouvelle consigne de mise en place..." required class="w-full px-2.5 py-1.5 text-xs atelier-input" />
+                </div>
+                <div>
+                    <button type="submit" class="w-full atelier-btn-terracotta !h-[32px] text-xs">+ Assigner</button>
+                </div>
+            </form>
+
+            <div class="p-3.5 space-y-2.5 flex-1">
+                @foreach (var t in taches)
+                {
+                    var isDone = t.Statut == StatutTache.TERMINEE;
+                    var tagClass = t.Statut switch
+                    {
+                        StatutTache.TERMINEE => "status-olive",
+                        StatutTache.EN_COURS => "status-amber",
+                        _ => "status-stone"
+                    };
+
+                    <div class="p-3 rounded-xl border @(isDone ? "bg-[#F9F6F0]/70 border-[#DDD5C7]" : "bg-[#FFFDF9] border-[#DDD5C7] shadow-2xs") flex items-start justify-between gap-3 text-xs">
+                        <div class="flex items-start gap-2.5 min-w-0">
+                            <span class="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0 @(isDone ? "bg-[#2D5A3C] text-white" : "border border-[#B8AE9C] bg-[#F9F6F0] text-[#8C857B]")">
+                                @if (isDone)
+                                {
+                                    <i data-lucide="check" class="w-3 h-3"></i>
+                                }
+                            </span>
+                            <div class="min-w-0">
+                                <p class="font-bold @(isDone ? "line-through text-[#8C857B]" : "text-[#1C1917]")">@t.Titre</p>
+                                @if (!string.IsNullOrWhiteSpace(t.Description))
+                                {
+                                    <p class="text-[11px] text-[#57534E] mt-0.5 line-clamp-2">@t.Description</p>
+                                }
+                                <p class="text-[11px] text-[#8C857B] mt-1">
+                                    <strong class="text-[#57534E]">@($"{t.Employe?.Prenom} {t.Employe?.Nom}".Trim())</strong> · <span class="font-mono">@t.DateEcheance.ToString("dd/MM HH:mm")</span>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col items-end gap-1.5 shrink-0">
+                            <span class="status-tag @tagClass"><span class="status-dot"></span><span>@t.Statut</span></span>
+                            @if (!isDone)
+                            {
+                                <form asp-controller="Personnel" asp-action="TerminerTache" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@t.IdTache" />
+                                    <button type="submit" class="px-2.5 py-1 rounded-md bg-[#2D5A3C] hover:bg-[#1F422B] text-white text-[11px] font-semibold transition-colors">
+                                        Valider ✓
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+</div>

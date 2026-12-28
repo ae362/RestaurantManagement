@@ -1,0 +1,171 @@
+@model Commande
+@{
+    ViewData["Title"] = $"Encaissement #{Model.NumeroTicket}";
+    var promotions = ViewBag.Promotions as List<Promotion> ?? new List<Promotion>();
+    var sousTotalHT = Model.CalculerSousTotal();
+    var tvaEstimee = Math.Round(sousTotalHT * 0.10, 2);
+    var totalTTCBase = Math.Round(sousTotalHT + tvaEstimee, 2);
+}
+
+<div class="min-h-[calc(100vh-90px)] flex flex-col lg:flex-row">
+    <!-- Left 50%: Thermal Receipt Preview with Zellige Header -->
+    <section class="w-full lg:w-1/2 bg-[#EAE3D5] border-b lg:border-b-0 lg:border-r border-[#DDD5C7] p-6 flex flex-col justify-between">
+        <div class="max-w-md mx-auto w-full bg-[#FFFDF9] border border-[#DDD5C7] rounded-md shadow-sm overflow-hidden">
+            <div class="zellige-divider"></div>
+            <div class="p-6 font-mono text-xs space-y-4">
+                <div class="text-center pb-4 border-b border-dotted border-[#B8AE9C]">
+                    <p class="font-display text-2xl font-bold text-[#1C1917]">Le Palais Marocain</p>
+                    <p class="text-[11px] text-[#57534E] mt-0.5">
+                        @(Model.Type == TypeCommande.SUR_PLACE && Model.TableRestaurant != null ? $"Table {Model.TableRestaurant.Numero:D2} · {Model.TableRestaurant.Zone}" : "À Emporter")
+                    </p>
+                    <p class="mt-1 text-[11px] text-[#8C857B]">Ticket #@Model.NumeroTicket · @Model.DateHeure.ToString("dd/MM/yyyy HH:mm")</p>
+                </div>
+
+                <div class="space-y-2.5 pb-4 border-b border-dotted border-[#B8AE9C]">
+                    <div class="flex justify-between text-[10px] font-bold uppercase text-[#8C857B]">
+                        <span>ARTICLE</span>
+                        <span>MONTANT</span>
+                    </div>
+                    @foreach (var ligne in Model.Lignes)
+                    {
+                        <div class="flex items-start justify-between gap-4">
+                            <div>
+                                <p class="font-sans font-semibold text-[#1C1917]">@(ligne.Quantite)× @ligne.Plat?.Nom</p>
+                                <p class="text-[11px] text-[#8C857B]">@ligne.PrixUnitaireApplique.ToString("F2") DH / unité</p>
+                            </div>
+                            <span class="tabular-nums font-bold text-[#1C1917]">@ligne.CalculerMontant().ToString("F2") DH</span>
+                        </div>
+                    }
+                </div>
+
+                @if (Model.Facture != null)
+                {
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-[#57534E]">
+                            <span>SOUS-TOTAL HT</span>
+                            <span class="tabular-nums">@Model.Facture.MontantHT.ToString("F2") DH</span>
+                        </div>
+                        @if (Model.Facture.MontantRemise > 0)
+                        {
+                            <div class="flex justify-between text-[#2D5A3C] font-bold">
+                                <span>REMISE @(Model.Facture.Promotion != null ? $"({Model.Facture.Promotion.Code})" : "")</span>
+                                <span class="tabular-nums">-@Model.Facture.MontantRemise.ToString("F2") DH</span>
+                            </div>
+                        }
+                        <div class="flex justify-between text-[#57534E]">
+                            <span>TVA (10%)</span>
+                            <span class="tabular-nums">@((Model.Facture.MontantTTC - Math.Max(0, Model.Facture.MontantHT - Model.Facture.MontantRemise)).ToString("F2")) DH</span>
+                        </div>
+                        <div class="flex justify-between text-base font-bold text-[#1C1917] pt-3 border-t border-dotted border-[#B8AE9C]">
+                            <span>TOTAL TTC PAYÉ</span>
+                            <span class="tabular-nums">@Model.Facture.MontantTTC.ToString("F2") DH</span>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-[#57534E]">
+                            <span>SOUS-TOTAL HT</span>
+                            <span class="tabular-nums">@sousTotalHT.ToString("F2") DH</span>
+                        </div>
+                        <div class="flex justify-between text-[#57534E]">
+                            <span>TVA (10%)</span>
+                            <span class="tabular-nums">@tvaEstimee.ToString("F2") DH</span>
+                        </div>
+                        <div class="flex justify-between text-base font-bold text-[#1C1917] pt-3 border-t border-dotted border-[#B8AE9C]">
+                            <span>TOTAL TTC (hors remise)</span>
+                            <span class="tabular-nums">@totalTTCBase.ToString("F2") DH</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="max-w-md mx-auto w-full pt-5">
+            <a asp-controller="Factures" asp-action="Index" class="atelier-btn-secondary text-xs">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                <span>Retour Caisse &amp; Factures</span>
+            </a>
+        </div>
+    </section>
+
+    <!-- Right 50%: Promotion & Payment Terminal -->
+    <section class="w-full lg:w-1/2 bg-[#F4EFE6] p-6 flex items-start justify-center">
+        <div class="max-w-md w-full bg-[#FFFDF9] border border-[#DDD5C7] rounded-lg p-6 space-y-5 shadow-xs">
+            @if (Model.Facture != null)
+            {
+                <div class="p-4 rounded-md bg-[#EEF5F0] border border-[#BCD4C4] text-[#1F422B] space-y-1">
+                    <div class="flex items-center gap-2 font-bold text-xs">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-[#2D5A3C]"></i>
+                        <span>Facture Émise : <span class="font-mono">@Model.Facture.NumeroFacture</span></span>
+                    </div>
+                    <p class="text-[11px]">Mode de règlement : @Model.Facture.ModePaiement</p>
+                </div>
+
+                <a asp-controller="Factures" asp-action="TelechargerPdf" asp-route-id="@Model.Facture.IdFacture"
+                   class="w-full h-[42px] atelier-btn-primary text-xs">
+                    <i data-lucide="file-down" class="w-4 h-4"></i>
+                    <span>Télécharger la Facture PDF</span>
+                </a>
+            }
+            else
+            {
+                <div class="pb-3 border-b border-[#DDD5C7]">
+                    <h2 class="font-display text-xl font-bold text-[#1C1917]">Règlement &amp; Promotion</h2>
+                    <p class="text-xs text-[#57534E]">Sélectionnez une offre et le mode d'encaissement.</p>
+                </div>
+
+                <form asp-controller="Factures" asp-action="Encaisser" method="post" class="space-y-4">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.IdCommande" />
+
+                    <div>
+                        <label for="promotionId" class="block text-[11px] font-bold uppercase tracking-wider text-[#575550] mb-1.5">
+                            Promotion / Remise
+                        </label>
+                        <select id="promotionId" name="promotionId" class="w-full px-3 py-2 text-xs atelier-input">
+                            <option value="">Aucune promotion</option>
+                            @foreach (var p in promotions)
+                            {
+                                var detail = p.PourcentageRemise > 0 ? $"-{p.PourcentageRemise:0}%" : $"-{p.MontantFixeRemise:0} DH";
+                                <option value="@p.IdPromotion">@p.Code (@detail) — @p.Libelle</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-[#575550] mb-1.5">
+                            Mode de Paiement
+                        </label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="modePaiement" value="@ModePaiement.ESPECES" class="peer hidden" checked />
+                                <span class="block text-center py-2.5 px-2 rounded-md border border-[#B8AE9C] bg-[#F9F6F0] text-xs font-semibold text-[#1C1917] peer-checked:bg-[#1C1917] peer-checked:text-[#FFFDF9] peer-checked:border-[#1C1917] transition-colors">
+                                    Espèces
+                                </span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="modePaiement" value="@ModePaiement.CARTE_BANCAIRE" class="peer hidden" />
+                                <span class="block text-center py-2.5 px-2 rounded-md border border-[#B8AE9C] bg-[#F9F6F0] text-xs font-semibold text-[#1C1917] peer-checked:bg-[#1C1917] peer-checked:text-[#FFFDF9] peer-checked:border-[#1C1917] transition-colors">
+                                    Carte Bancaire
+                                </span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="modePaiement" value="@ModePaiement.MOBILE" class="peer hidden" />
+                                <span class="block text-center py-2.5 px-2 rounded-md border border-[#B8AE9C] bg-[#F9F6F0] text-xs font-semibold text-[#1C1917] peer-checked:bg-[#1C1917] peer-checked:text-[#FFFDF9] peer-checked:border-[#1C1917] transition-colors">
+                                    Mobile
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full h-[42px] atelier-btn-terracotta text-xs">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>Valider l'Encaissement</span>
+                    </button>
+                </form>
+            }
+        </div>
+    </section>
+</div>
