@@ -1,0 +1,3 @@
+﻿* text=auto
+RestaurantManagement/wwwroot/** linguist-vendored=true
+RestaurantManagement/Views/** linguist-documentation=false linguist-vendored=true

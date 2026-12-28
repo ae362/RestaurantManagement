@@ -1,0 +1,38 @@
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Environment & Local Connection Overrides
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+appsettings.Production.json
+*.key
+*.pem
+
+# IDEs & Tooling
+.idea/
+.vscode/
+.agents/
+.agent/
+.codex/
+.gemini/
+
+# OS
+Thumbs.db
+.DS_Store
