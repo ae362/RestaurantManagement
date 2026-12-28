@@ -1,0 +1,420 @@
+@using System.Text.Json
+@using Microsoft.EntityFrameworkCore
+@inject RestaurantManagement.Data.AppDbContext DbContext
+@{
+    ViewData["Title"] = "Tableau de Bord";
+    var chiffreAffairesJour = (double)ViewBag.ChiffreAffairesJour;
+    var margeBruteReelle = (double)ViewBag.MargeBruteReelle;
+    var commandesTraitees = (int)ViewBag.CommandesTraitees;
+    var alertesStock = ViewBag.AlertesStock as List<Ingredient> ?? new List<Ingredient>();
+    var plats = ViewBag.Plats as List<Plat> ?? new List<Plat>();
+
+    var hourlyLabels = ViewBag.HourlyLabels as string[] ?? Array.Empty<string>();
+    var hourlyValues = ViewBag.HourlyValues as double[] ?? Array.Empty<double>();
+    var categoryLabels = ViewBag.CategoryLabels as string[] ?? new[] { "Plats", "Entrées", "Desserts", "Boissons" };
+    var categoryValues = ViewBag.CategoryValues as double[] ?? new[] { 0.0, 0.0, 0.0, 0.0 };
+    var totalCatRevenue = categoryValues.Sum();
+
+    var today = DateTime.Today;
+    var tomorrow = today.AddDays(1);
+    var commandesJour = await DbContext.Commandes
+        .Include(c => c.Lignes)
+        .Include(c => c.TableRestaurant)
+        .Include(c => c.Employe)
+        .Where(c => c.DateHeure >= today && c.DateHeure < tomorrow && c.Statut != StatutCommande.ANNULEE)
+        .OrderByDescending(c => c.DateHeure)
+        .ToListAsync();
+
+    var enCoursSalle = commandesJour
+        .Where(c => c.Statut != StatutCommande.PAYEE)
+        .Sum(c => c.CalculerSousTotal());
+
+    var paidCount = commandesJour.Count(c => c.Statut == StatutCommande.PAYEE);
+    var ticketMoyen = paidCount > 0 ? chiffreAffairesJour / paidCount : 0.0;
+
+    var surPlaceCount = commandesJour.Count(c => c.Type == TypeCommande.SUR_PLACE);
+    var aEmporterCount = commandesJour.Count(c => c.Type == TypeCommande.A_EMPORTER);
+    var tauxMargeGlobal = chiffreAffairesJour > 0 ? (margeBruteReelle / (chiffreAffairesJour / 1.10)) * 100.0 : 0.0;
+    var categories = new[] { "Toutes", "Entrées", "Plats", "Desserts", "Boissons" };
+    var catColors = new[] { "#C2410C", "#2D5A3C", "#D97706", "#1C1917" };
+
+    string GetPlatImage(Plat p)
+    {
+        var n = p.Nom.ToLowerInvariant();
+        if (n.Contains("thé") || n.Contains("menthe")) return "/images/plats/the-menthe.jpg";
+        if (n.Contains("tajine") && n.Contains("poulet")) return "/images/plats/tajine-poulet.jpg";
+        if (n.Contains("tajine")) return "/images/plats/tajine-boeuf.jpg";
+        if (n.Contains("couscous")) return "/images/plats/couscous-royal.jpg";
+        if (n.Contains("salade")) return "/images/plats/salade-marocaine.jpg";
+        if (n.Contains("pastilla")) return "/images/plats/pastilla-lait.jpg";
+        if (n.Contains("briouate")) return "/images/plats/briouates-poulet.jpg";
+        if (n.Contains("orange")) return "/images/plats/oranges-cannelle.jpg";
+        return "/images/plats/tajine-poulet.jpg";
+    }
+}
+
+<div class="min-h-[calc(100vh-90px)] flex flex-col bg-[#F4EFE6] p-4 lg:p-5 space-y-4">
+    <!-- Top Executive 4-KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <!-- KPI 1: CA Encaissé -->
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl overflow-hidden shadow-xs">
+            <div class="h-1 w-full bg-[#C2410C]"></div>
+            <div class="p-4 flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-[0.10em] text-[#57534E]">CA ENCAISSÉ (AUJOURD'HUI)</p>
+                    <p class="mt-1.5 text-2xl font-bold font-mono tabular-nums text-[#1C1917]">
+                        @chiffreAffairesJour.ToString("F2") <span class="text-xs font-semibold text-[#8C857B]">DH</span>
+                    </p>
+                    <div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-[#57534E]">
+                        <span>Salle en cours : <strong class="font-mono text-[#C2410C]">@enCoursSalle.ToString("F0") DH</strong></span>
+                        <span>·</span>
+                        <span>Ticket moy. : <strong class="font-mono text-[#1C1917]">@ticketMoyen.ToString("F0") DH</strong></span>
+                    </div>
+                </div>
+                <span class="w-10 h-10 rounded-lg bg-[#FEF7EC] border border-[#F3D49C] text-[#C2410C] flex items-center justify-center shrink-0">
+                    <i data-lucide="wallet" class="w-5 h-5"></i>
+                </span>
+            </div>
+        </div>
+
+        <!-- KPI 2: Marge Brute Réelle -->
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl overflow-hidden shadow-xs">
+            <div class="h-1 w-full bg-[#2D5A3C]"></div>
+            <div class="p-4 flex items-start justify-between gap-3">
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                        <p class="text-[10px] font-bold uppercase tracking-[0.10em] text-[#57534E]">MARGE BRUTE RÉELLE</p>
+                        <span class="status-tag @(tauxMargeGlobal >= 60 ? "status-olive" : "status-amber") !py-0 !px-1.5 !text-[10px]">
+                            <span class="font-mono tabular-nums">@tauxMargeGlobal.ToString("F1")%</span>
+                        </span>
+                    </div>
+                    <p class="mt-1.5 text-2xl font-bold font-mono tabular-nums text-[#1C1917]">
+                        @margeBruteReelle.ToString("F2") <span class="text-xs font-semibold text-[#8C857B]">DH</span>
+                    </p>
+                    <div class="mt-2 w-full h-1.5 rounded-full bg-[#EAE3D5] overflow-hidden">
+                        <div class="h-full bg-[#2D5A3C] rounded-full" style="width: @(Math.Clamp((int)Math.Round(tauxMargeGlobal), 0, 100))%"></div>
+                    </div>
+                </div>
+                <span class="w-10 h-10 rounded-lg bg-[#EEF5F0] border border-[#BCD4C4] text-[#2D5A3C] flex items-center justify-center shrink-0">
+                    <i data-lucide="trending-up" class="w-5 h-5"></i>
+                </span>
+            </div>
+        </div>
+
+        <!-- KPI 3: Commandes du Jour -->
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl overflow-hidden shadow-xs">
+            <div class="h-1 w-full bg-[#1C1917]"></div>
+            <div class="p-4 flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-[0.10em] text-[#57534E]">COMMANDES DU JOUR</p>
+                    <p class="mt-1.5 text-2xl font-bold font-mono tabular-nums text-[#1C1917]">@commandesTraitees</p>
+                    <div class="mt-2 flex items-center gap-2 text-[11px] font-mono text-[#57534E]">
+                        <span class="px-1.5 py-0.5 rounded bg-[#F9F6F0] border border-[#DDD5C7]">@surPlaceCount Sur place</span>
+                        <span class="px-1.5 py-0.5 rounded bg-[#F9F6F0] border border-[#DDD5C7]">@aEmporterCount Emporter</span>
+                    </div>
+                </div>
+                <span class="w-10 h-10 rounded-lg bg-[#F9F6F0] border border-[#DDD5C7] text-[#1C1917] flex items-center justify-center shrink-0">
+                    <i data-lucide="utensils-crossed" class="w-5 h-5"></i>
+                </span>
+            </div>
+        </div>
+
+        <!-- KPI 4: Alertes Stock -->
+        <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl overflow-hidden shadow-xs">
+            <div class="h-1 w-full @(alertesStock.Any() ? "bg-[#991B1B]" : "bg-[#2D5A3C]")"></div>
+            <div class="p-4 flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-[0.10em] text-[#57534E]">ALERTES STOCK CRITIQUES</p>
+                    <p class="mt-1.5 text-2xl font-bold font-mono tabular-nums @(alertesStock.Any() ? "text-[#991B1B]" : "text-[#2D5A3C]")">
+                        @alertesStock.Count
+                    </p>
+                    <p class="mt-2 text-[11px]">
+                        <a asp-controller="Stocks" asp-action="Index" class="inline-flex items-center gap-1 font-semibold text-[#C2410C] hover:underline">
+                            <span>Réapprovisionner l'économat</span>
+                            <span>→</span>
+                        </a>
+                    </p>
+                </div>
+                <span class="w-10 h-10 rounded-lg @(alertesStock.Any() ? "bg-[#FDF2F2] border border-[#F2B8B5] text-[#991B1B]" : "bg-[#EEF5F0] border border-[#BCD4C4] text-[#2D5A3C]") flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main 2-Column Executive Workspace -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Left (7 cols): Rentabilité par Plat with Studio Thumbnails -->
+        <section class="lg:col-span-7 bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl shadow-xs overflow-hidden flex flex-col">
+            <div class="px-5 py-3.5 bg-[#1C1917] text-[#FFFDF9] flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p class="font-mono text-[9px] uppercase tracking-[0.15em] text-[#D6D0C4]">INGÉNIERIE MENU &amp; COÛTS MATIÈRE</p>
+                    <h2 class="font-display text-xl font-bold leading-tight">Rentabilité par Plat</h2>
+                </div>
+                <a asp-controller="Stocks" asp-action="Plats" class="px-3 py-1.5 rounded-lg bg-[#292524] hover:bg-[#C2410C] border border-[#3F3A35] text-xs font-semibold text-[#FFFDF9] transition-colors">
+                    Fiches techniques →
+                </a>
+            </div>
+
+            <div class="px-4 py-2.5 bg-[#F9F6F0] border-b border-[#DDD5C7] flex flex-wrap items-center gap-1.5">
+                @foreach (var cat in categories)
+                {
+                    <button type="button" onclick="filterLedger('@cat', this)"
+                            class="ledger-filter-btn px-3 py-1 rounded-md text-xs font-semibold transition-colors @(cat == "Toutes" ? "bg-[#1C1917] text-[#FFFDF9]" : "bg-[#FFFDF9] border border-[#DDD5C7] text-[#57534E] hover:text-[#1C1917]")">
+                        @cat
+                    </button>
+                }
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse">
+                    <thead>
+                        <tr class="bg-[#EAE3D5]/75 border-b border-[#DDD5C7] text-[10px] font-bold uppercase tracking-[0.08em] text-[#57534E]">
+                            <th class="px-4 py-2.5 text-left">PLAT À LA CARTE</th>
+                            <th class="px-3 py-2.5 text-right">PRIX VENTE</th>
+                            <th class="px-3 py-2.5 text-right">COÛT MATIÈRE</th>
+                            <th class="px-3 py-2.5 text-right">MARGE BRUTE</th>
+                            <th class="px-3 py-2.5 text-right">TAUX</th>
+                            <th class="px-4 py-2.5 text-right">STATUT</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#EAE3D5] text-xs">
+                        @foreach (var plat in plats)
+                        {
+                            var coutRevient = plat.CalculerCoutRevient();
+                            var margeBrute = plat.PrixVente - coutRevient;
+                            var margePct = plat.PrixVente > 0 ? (margeBrute / plat.PrixVente) * 100.0 : 0;
+                            var barColor = margePct >= 70 ? "bg-[#2D5A3C]" : margePct >= 50 ? "bg-[#B45309]" : "bg-[#991B1B]";
+                            var barWidth = Math.Clamp((int)Math.Round(margePct), 0, 100);
+                            var imgUrl = GetPlatImage(plat);
+
+                            <tr class="ledger-row hover:bg-[#F9F6F0] transition-colors" data-cat="@plat.Categorie">
+                                <td class="px-4 py-2.5 text-left">
+                                    <div class="flex items-center gap-3">
+                                        <img src="@imgUrl" alt="@plat.Nom" class="w-10 h-10 rounded-lg object-cover border border-[#DDD5C7] shrink-0 shadow-2xs" />
+                                        <div class="min-w-0">
+                                            <p class="font-bold text-[#1C1917] truncate">@plat.Nom</p>
+                                            <span class="inline-block px-1.5 py-0.2 rounded bg-[#EAE3D5] text-[#57534E] text-[10px] font-semibold">@plat.Categorie</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-3 py-2.5 text-right font-mono tabular-nums font-semibold text-[#1C1917] whitespace-nowrap">@plat.PrixVente.ToString("F2") DH</td>
+                                <td class="px-3 py-2.5 text-right font-mono tabular-nums text-[#57534E] whitespace-nowrap">@coutRevient.ToString("F2") DH</td>
+                                <td class="px-3 py-2.5 text-right font-mono tabular-nums font-bold text-[#2D5A3C] whitespace-nowrap">+@margeBrute.ToString("F2") DH</td>
+                                <td class="px-3 py-2.5 text-right whitespace-nowrap">
+                                    <div class="inline-flex flex-col items-end gap-1">
+                                        <span class="font-mono tabular-nums font-bold text-[#1C1917]">@margePct.ToString("F1")%</span>
+                                        <span class="w-14 h-1.5 rounded-full bg-[#EAE3D5] overflow-hidden inline-block">
+                                            <span class="block h-full @barColor rounded-full" style="width: @(barWidth)%"></span>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                                    @if (plat.Disponible)
+                                    {
+                                        <span class="status-tag status-olive"><span class="status-dot"></span><span>Disponible</span></span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-tag status-crimson"><span class="status-dot"></span><span>Rupture</span></span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Right (5 cols): Analytics Charts + Stock Alerts + Live Feed -->
+        <aside class="lg:col-span-5 space-y-4">
+            <!-- Chart 1: Ventes Encaissées par Heure -->
+            <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-4 shadow-xs space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#C2410C]">CADENCE DE SERVICE</p>
+                        <h3 class="font-display text-lg font-bold text-[#1C1917]">Ventes Encaissées par Heure (DH)</h3>
+                    </div>
+                    <span class="px-2 py-0.5 rounded bg-[#F9F6F0] border border-[#DDD5C7] font-mono text-[11px] font-bold text-[#1C1917]">
+                        @DateTime.Today.ToString("dd/MM")
+                    </span>
+                </div>
+                <div class="h-[150px]">
+                    <canvas id="hourlySalesChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 2: Répartition par Catégorie -->
+            <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-4 shadow-xs space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#2D5A3C]">VENTILATION CARTE</p>
+                        <h3 class="font-display text-lg font-bold text-[#1C1917]">Répartition par Catégorie</h3>
+                    </div>
+                    <span class="font-mono text-xs font-bold text-[#1C1917]">@totalCatRevenue.ToString("F0") DH HT</span>
+                </div>
+                <div class="flex items-center gap-5">
+                    <div class="relative w-[126px] h-[126px] shrink-0">
+                        <canvas id="categoryDonutChart"></canvas>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                            <span class="text-[9px] uppercase font-bold text-[#8C857B]">Total</span>
+                            <span class="font-mono text-xs font-bold text-[#1C1917]">@totalCatRevenue.ToString("0")</span>
+                        </div>
+                    </div>
+                    <div class="flex-1 space-y-2 text-xs">
+                        @for (var i = 0; i < categoryLabels.Length; i++)
+                        {
+                            var val = categoryValues[i];
+                            var pct = totalCatRevenue > 0 ? (val / totalCatRevenue) * 100.0 : 0.0;
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: @catColors[i]"></span>
+                                        <span class="font-semibold text-[#1C1917] truncate">@categoryLabels[i]</span>
+                                    </div>
+                                    <span class="font-mono tabular-nums text-[11px] text-[#57534E] shrink-0">
+                                        @pct.ToString("F0")% · <strong class="text-[#1C1917]">@val.ToString("0") DH</strong>
+                                    </span>
+                                </div>
+                                <div class="w-full h-1 rounded-full bg-[#EAE3D5] overflow-hidden">
+                                    <div class="h-full rounded-full" style="width: @(Math.Clamp((int)Math.Round(pct), 0, 100))%; background-color: @catColors[i]"></div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Critical Stock Alerts + Recent Orders -->
+            <div class="grid grid-cols-1 gap-4">
+                <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-4 shadow-xs space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-display text-lg font-bold text-[#1C1917]">Alertes Stock Critiques</h3>
+                        <a asp-controller="Stocks" asp-action="Index" class="text-xs font-semibold text-[#C2410C] hover:underline">Économat →</a>
+                    </div>
+                    @if (!alertesStock.Any())
+                    {
+                        <p class="text-xs text-[#2D5A3C] bg-[#EEF5F0] border border-[#BCD4C4] rounded-lg px-3 py-2">
+                            Tous les ingrédients sont au-dessus du seuil critique.
+                        </p>
+                    }
+                    else
+                    {
+                        <div class="space-y-2">
+                            @foreach (var ing in alertesStock)
+                            {
+                                var ratioPct = ing.SeuilAlerte > 0 ? Math.Clamp((int)Math.Round((ing.QuantiteStock / ing.SeuilAlerte) * 100), 5, 100) : 10;
+                                <div class="p-2.5 rounded-lg bg-[#FEF7EC] border border-[#F3D49C] space-y-1.5 text-xs">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-bold text-[#1C1917]">@ing.Nom</span>
+                                        <span class="font-mono tabular-nums font-bold text-[#991B1B]">@ing.QuantiteStock.ToString("F2") / @ing.SeuilAlerte.ToString("F2") @ing.UniteMesure</span>
+                                    </div>
+                                    <div class="w-full h-1.5 rounded-full bg-[#F3D49C]/60 overflow-hidden">
+                                        <div class="h-full bg-[#C2410C] rounded-full" style="width: @(ratioPct)%"></div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="bg-[#FFFDF9] border border-[#DDD5C7] rounded-xl p-4 shadow-xs space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-display text-lg font-bold text-[#1C1917]">Activité Récente du Jour</h3>
+                        <span class="px-2 py-0.5 rounded-full bg-[#EAE3D5] font-mono text-[11px] font-bold text-[#1C1917]">@commandesJour.Count</span>
+                    </div>
+                    <div class="space-y-2">
+                        @foreach (var cmd in commandesJour.Take(4))
+                        {
+                            var srv = cmd.Employe != null ? $"{cmd.Employe.Prenom} {cmd.Employe.Nom}".Trim() : "—";
+                            var stClass = cmd.Statut == StatutCommande.PAYEE || cmd.Statut == StatutCommande.SERVIE ? "status-olive" : "status-amber";
+                            <div class="p-2.5 rounded-lg bg-[#F9F6F0] border border-[#DDD5C7] flex items-center justify-between gap-2 text-xs">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-mono font-bold text-[#1C1917]">#@cmd.NumeroTicket</span>
+                                        <span class="status-tag @stClass"><span class="status-dot"></span><span>@cmd.Statut</span></span>
+                                    </div>
+                                    <p class="text-[11px] text-[#57534E] mt-0.5">
+                                        @(cmd.TableRestaurant != null ? $"Table {cmd.TableRestaurant.Numero:D2}" : "À Emporter") · @srv · @cmd.DateHeure.ToString("HH:mm")
+                                    </p>
+                                </div>
+                                <span class="font-mono tabular-nums font-bold text-[#1C1917]">@cmd.CalculerSousTotal().ToString("F2") DH</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/chart.umd.min.js" asp-append-version="true"></script>
+    <script>
+        function filterLedger(cat, btn) {
+            document.querySelectorAll('.ledger-filter-btn').forEach(b => {
+                b.className = 'ledger-filter-btn px-3 py-1 rounded-md text-xs font-semibold transition-colors bg-[#FFFDF9] border border-[#DDD5C7] text-[#57534E] hover:text-[#1C1917]';
+            });
+            btn.className = 'ledger-filter-btn px-3 py-1 rounded-md text-xs font-semibold transition-colors bg-[#1C1917] text-[#FFFDF9]';
+
+            document.querySelectorAll('.ledger-row').forEach(row => {
+                const rowCat = row.getAttribute('data-cat');
+                row.style.display = (cat === 'Toutes' || rowCat === cat) ? '' : 'none';
+            });
+        }
+
+        const hourlyLabels = @Html.Raw(JsonSerializer.Serialize(hourlyLabels));
+        const hourlyValues = @Html.Raw(JsonSerializer.Serialize(hourlyValues));
+        const categoryLabels = @Html.Raw(JsonSerializer.Serialize(categoryLabels));
+        const categoryValues = @Html.Raw(JsonSerializer.Serialize(categoryValues));
+
+        new Chart(document.getElementById('hourlySalesChart'), {
+            type: 'bar',
+            data: {
+                labels: hourlyLabels,
+                datasets: [{
+                    data: hourlyValues,
+                    backgroundColor: '#C2410C',
+                    hoverBackgroundColor: '#9A3412',
+                    borderRadius: 5,
+                    barPercentage: 0.58
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#57534E', font: { family: 'JetBrains Mono', size: 10 } }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: '#EAE3D5' },
+                        ticks: { color: '#57534E', font: { family: 'JetBrains Mono', size: 10 } }
+                    }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('categoryDonutChart'), {
+            type: 'doughnut',
+            data: {
+                labels: categoryLabels,
+                datasets: [{
+                    data: categoryValues,
+                    backgroundColor: ['#C2410C', '#2D5A3C', '#D97706', '#1C1917'],
+                    borderWidth: 2,
+                    borderColor: '#FFFDF9'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: { legend: { display: false } }
+            }
+        });
+    </script>
+}
